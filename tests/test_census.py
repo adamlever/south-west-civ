@@ -157,5 +157,21 @@ class RealDataTests(unittest.TestCase):
         self.assertEqual(written["metadata"]["census"], self.fc["metadata"]["census"])
 
 
+class ViewerTests(unittest.TestCase):
+    """The viewer is plain JS with no build step, so check the wiring the data relies on."""
+
+    def test_population_mode_is_wired_up(self):
+        site = OUT.parent.parent
+        html, js = (site / "index.html").read_text(), (site / "app.js").read_text()
+        self.assertIn('value="population"', html)
+        for needle in ("layerMode === 'population'", "p.pop", "p.dwellings", "POP_STOPS", "m.census"):
+            self.assertIn(needle, js)
+
+    def test_properties_the_viewer_reads_exist_in_the_data(self):
+        props = json.loads(OUT.read_text())["features"][0]["properties"]
+        for key in ("pop", "dwellings", "terrain", "elev_m", "land_frac"):
+            self.assertIn(key, props)
+
+
 if __name__ == "__main__":
     unittest.main()

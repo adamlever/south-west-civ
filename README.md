@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 0.** A working hex grid, one real layer (elevation) and real place names, in a static viewer. There are **no Civ values yet** (gold, districts, citizens). Nothing in the repo is simulated or made up.
+> **Status: milestone 1.** A working hex grid with real elevation, real place names and **ABS Census 2021 population and dwellings on every hex**, in a static viewer (Terrain, Elevation and Population colour modes, with hover values). Jobs by place of work and the **Civ values** (gold, districts, citizens) are not built yet. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -14,7 +14,8 @@ Every hex tells a true story about the place it covers. Gold is the local econom
 |---|---|---|
 | Terrain (plains, hills, highlands, sea) | Copernicus DEM elevation | **Done (heuristic)** |
 | Cities | OpenStreetMap place nodes (city, town, village) | **Done** (names only) |
-| Citizens | ABS Census workforce by place of work (SA2/SA1) | Planned |
+| Population | ABS Census 2021 Mesh Block persons and dwellings, apportioned to hexes by area overlap | **Done** (usual residents) |
+| Citizens | ABS Census workforce by place of work (SA2/SA1) | Planned (jobs not built yet) |
 | Districts | Local industry mix (ANZSIC industry of employment), top specialisations per city | Planned |
 | Gold | Estimated local output from jobs x industry value-added. ABS publishes GDP by state only, so this is an estimate and will be labelled as one | Planned |
 | Production / power | AEMO generators and Geoscience Australia mines | Planned |
@@ -29,7 +30,8 @@ Verified to exist at the time of writing. Check each licence before reuse.
 |---|---|---|
 | **Used now:** Copernicus DEM GLO-90, via Open-Meteo Elevation API (CC BY 4.0) | Elevation | [open-meteo.com/en/docs/elevation-api](https://open-meteo.com/en/docs/elevation-api) |
 | **Used now:** OpenStreetMap contributors, via Overpass API (ODbL) | Place names | [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) |
-| ABS Census DataPacks | Population, workforce, industry | [abs.gov.au/census/find-census-data/datapacks](https://www.abs.gov.au/census/find-census-data/datapacks) |
+| **Used now:** ABS Census 2021 Mesh Block counts and ASGS Edition 3 Mesh Block boundaries (CC BY 4.0) | Population and dwellings per hex | [Mesh Block counts](https://www.abs.gov.au/census/guide-census-data/mesh-block-counts/2021), [ASGS boundary service](https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/MB/FeatureServer/0) |
+| ABS Census DataPacks | Workforce by place of work, industry (next) | [abs.gov.au/census/find-census-data/datapacks](https://www.abs.gov.au/census/find-census-data/datapacks) |
 | ABS ASGS Edition 3 boundaries | SA1/SA2/LGA polygons to aggregate onto hexes | [abs.gov.au ... asgs-edition-3](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026) |
 | ABS Data by Region and Regional Population | Regional economy and population series | [dbr.abs.gov.au](https://dbr.abs.gov.au/), [regional population](https://www.abs.gov.au/statistics/people/population/regional-population) |
 | ABS Data API | Programmatic ABS access | [data api guide](https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide) |
@@ -51,16 +53,29 @@ Note: the elevation API is a free, rate-limited service. For production-scale wo
 config/region.json   region bbox, hex size, terrain thresholds
 swciv/hexgrid.py     pointy-top hex maths, local projection, sample points
 swciv/fetch.py       slow, networked: APIs -> data/raw/*.json (committed cache)
+swciv/census.py      polygon clipping and area-weighted apportionment of Mesh Blocks to hexes
 swciv/build.py       fast, offline: config + raw -> site/data/grid.geojson
 site/                static Leaflet viewer (no build step)
 tests/               stdlib unittest
 ```
 
-Pipeline: `fetch` (rarely) then `build` (always offline and reproducible) then the viewer reads one GeoJSON file. Python standard library only, so there is nothing to install.
+Pipeline: `fetch` (rarely) then `build` (always offline and reproducible) then the viewer reads one GeoJSON file. Python standard library only, so there is nothing to install. `data/raw/abs_mb_2021.json` (2.2 MB) holds the 4,237 Mesh Blocks touching the region, with their Census counts and lightly simplified boundaries.
 
 **Hex size: 5 km centre to centre (about 21.7 km² per hex).** Karpathy uses 25 km for a whole country. The SW corner is about 165 x 235 km, and 5 km gives about 1,800 hexes: fine enough that Busselton, Dunsborough, Margaret River and Augusta land in separate hexes, coarse enough to stay light in a browser and to estimate from SA2-level census data. Change `hex_spacing_km` in the config to try another size (then re-run `make fetch`).
 
 Each hex samples elevation at 7 points (centre plus six), because a single centre pixel puts coastal towns like Bunbury in the sea. Terrain is a simple height heuristic (plains up to 100 m, hills up to 250 m, then highlands), not an official classification. Projection is local equirectangular (about 1.5% error across the region); move to an equal-area CRS when the region grows.
+
+## Population layer (milestone 1)
+
+Source: ABS Census of Population and Housing 2021, Mesh Block counts (persons usually resident, and dwellings), joined to ASGS Edition 3 (2021) Mesh Block boundaries. Each Mesh Block's counts are shared across the hexes it overlaps in proportion to overlapping area ("areal weighting"). Method, limits and numbers are in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+Headline numbers (Census night, 10 August 2021):
+
+- **183,758 usual residents** and 87,281 dwellings are placed on the 1,775 hexes (98.9% of the 185,717 residents in the 4,237 Mesh Blocks that touch the region; the rest sits just beyond the grid edge).
+- 849 hexes have at least one resident; 110 have 100 or more. The 10 biggest hexes hold 49% of everyone.
+- Biggest hexes: East Bunbury / South Bunbury (about 14,200), Dalyellup / Withers area (about 14,400), Australind (about 10,700), Eaton / Pelican Point (about 10,200), Busselton (about 8,700), Margaret River (about 7,700), Collie (about 5,500), Dunsborough area (about 5,300).
+
+Pick the **Population (Census 2021)** mode in the viewer, then hover a hex for its residents, density and dwellings.
 
 ## Run it
 
@@ -70,17 +85,18 @@ Needs Python 3.10+ and nothing else.
 make test     # unit tests
 make build    # rebuild site/data/grid.geojson from the cached data (offline)
 make serve    # open http://localhost:8000
-make fetch    # optional: refresh data/raw from the live APIs (slow)
+make fetch    # optional: refresh data/raw from the live APIs (slow; the census step downloads about 15 MB)
 ```
 
-GitHub Pages would work for `site/` once the repo is public (or on a paid plan).
+The live site is served from the `gh-pages` branch (a copy of `site/`), republished after each push to `main`.
 
 ## Roadmap
 
 | # | Milestone | State |
 |---|---|---|
-| 0 | Hex grid, config, elevation and places, static viewer, tests | **This commit** |
-| 1 | Download ASGS boundaries and Census DataPacks, aggregate population and jobs onto hexes (areal weighting) | Next |
+| 0 | Hex grid, config, elevation and places, static viewer, tests | Done |
+| 1 | Census 2021 population and dwellings on hexes (Mesh Block areal weighting), population layer in the viewer | **Done** |
+| 1b | Jobs by place of work (Census POWP / destination zones) apportioned to hexes | **Next** |
 | 2 | Citizens and districts from industry-of-employment; city detail panel | |
 | 3 | Gold estimate, with method and caveats shown in the UI | |
 | 4 | Land layers: CAPAD parks, DBCA fire history, AEMO generators, mines | |
@@ -89,4 +105,4 @@ GitHub Pages would work for `site/` once the repo is public (or on a paid plan).
 
 ## Licence and attribution
 
-Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Future ABS, Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
+Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population and dwellings: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts and ASGS Edition 3, CC BY 4.0. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
