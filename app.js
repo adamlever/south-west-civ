@@ -4,6 +4,20 @@ const TERRAIN = {
 };
 const ELEV_STOPS = [[0, '#d7ecb0'], [50, '#a8d18d'], [100, '#e3d58a'], [200, '#c9965b'], [300, '#8c5a3a']];
 
+// Population per hex (ABS Census 2021 usual residents, apportioned by area). Classes, not a gradient,
+// because most hexes are bush and a few are towns.
+const POP_STOPS = [[0, '#f2f2f2', 'none'], [1, '#fff3c4', '1 to 24'], [25, '#fed976', '25 to 99'],
+  [100, '#fd8d3c', '100 to 499'], [500, '#e31a1c', '500 to 1,999'], [2000, '#a50f15', '2,000 to 4,999'],
+  [5000, '#4d0010', '5,000+']];
+
+function popColour(pop) {
+  if (pop === null || pop === undefined) return TERRAIN.unknown;
+  let c = POP_STOPS[0][1];
+  for (const [limit, colour] of POP_STOPS) if (pop >= limit) c = colour;
+  return c;
+}
+const fmt = (n) => Math.round(n).toLocaleString('en-AU');
+
 function elevColour(e) {
   if (e === null || e === undefined) return TERRAIN.unknown;
   let c = ELEV_STOPS[0][1];
@@ -18,34 +32,42 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 
 let layerMode = 'terrain';
+let HEX_KM2 = 21.65; // replaced from metadata once loaded
 let gridLayer, placeLayer;
 
 const style = (f) => ({
   weight: 0.6, color: '#fff', fillOpacity: 0.62,
-  fillColor: layerMode === 'terrain'
-    ? TERRAIN[f.properties.terrain]
+  fillColor: layerMode === 'terrain' ? TERRAIN[f.properties.terrain]
+    : layerMode === 'population' ? popColour(f.properties.pop)
     : (f.properties.terrain === 'sea' ? TERRAIN.sea : elevColour(f.properties.elev_m)),
 });
 
 function legend() {
   const items = layerMode === 'terrain'
     ? Object.entries(TERRAIN).filter(([k]) => k !== 'unknown')
-    : [['sea', TERRAIN.sea], ...ELEV_STOPS.map(([m, c]) => [`${m}+ m`, c])];
+    : layerMode === 'population'
+      ? POP_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' people'), c])
+      : [['sea', TERRAIN.sea], ...ELEV_STOPS.map(([m, c]) => [`${m}+ m`, c])];
   document.getElementById('legend').innerHTML = items
     .map(([k, c]) => `<div><span class="swatch" style="background:${c}"></span>${k}</div>`).join('');
 }
 
 fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
   const m = fc.metadata;
+  HEX_KM2 = (Math.sqrt(3) / 2) * m.hex_spacing_km ** 2;
+  const cen = m.census;
   document.getElementById('meta').textContent =
-    `${fc.features.length} hexes, ${m.hex_spacing_km} km spacing. Data: ${m.sources.join('; ')}.`;
+    `${fc.features.length} hexes, ${m.hex_spacing_km} km spacing. ` +
+    `${fmt(cen.persons_on_grid)} Census 2021 residents on the grid. Data: ${m.sources.join('; ')}.`;
   gridLayer = L.geoJSON(fc, {
     style,
     onEachFeature: (f, layer) => {
       const p = f.properties;
       layer.bindTooltip(
         `<b>${p.place || 'Hex ' + p.id}</b>${p.place ? ' (' + p.place_type + ')' : ''}<br>` +
-        `${p.terrain}, mean land elevation ${p.elev_m} m, ${Math.round(p.land_frac * 100)}% land`);
+        `${p.terrain}, mean land elevation ${p.elev_m} m, ${Math.round(p.land_frac * 100)}% land<br>` +
+        `<b>Population ${fmt(p.pop)}</b> (${fmt(p.pop / HEX_KM2)} per km&sup2;), ${fmt(p.dwellings)} dwellings` +
+        `<br><span class="note">Census 2021, apportioned by area from Mesh Blocks</span>`);
     },
   }).addTo(map);
   placeLayer = L.layerGroup(fc.features.filter((f) => f.properties.place).map((f) => {
