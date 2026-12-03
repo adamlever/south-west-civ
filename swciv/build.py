@@ -9,13 +9,18 @@ Per-cell properties (all real, derived data; nothing is simulated):
                   (thresholds in config; a simple heuristic, NOT an official
                   classification)
   place, place_type  highest-ranked OSM place inside the hex, if any
-Civ-style values (gold, districts, citizens) are NOT here yet: see ROADMAP.
+  pop             ABS Census 2021 usual-resident persons, apportioned from Mesh
+                  Blocks by area overlap (a share, so fractional; 1 d.p.)
+  dwellings       the same for ABS dwelling counts (1 d.p.)
+Jobs / workers by place of work are NOT here yet (next step), and neither are
+Civ-style values (gold, districts, citizens): see ROADMAP.
 """
 from __future__ import annotations
 
 import json
 import math
 
+from .census import apportion
 from .config import ROOT, load_config
 from .hexgrid import SQRT3, Projection, build_grid
 
@@ -77,13 +82,17 @@ def build() -> dict:
     places = json.loads((RAW / "places.json").read_text())["places"]
     proj = Projection(*bbox.centre)
     placed = assign_places(by_id, places, spacing, proj)
+    census_raw = json.loads((RAW / "abs_mb_2021.json").read_text())
+    census = apportion(census_raw["mesh_blocks"], cells, proj, spacing)
+    pop = census["hexes"]
 
     features = []
     for c in cells:
         e, land = summarise(elev["elevation_m_by_cell"].get(c.id))
         props = {"id": c.id, "q": c.q, "r": c.r, "elev_m": e, "land_frac": land,
                  "terrain": classify(e, land, cfg["terrain_thresholds_m"]),
-                 "lon": round(c.lon, 5), "lat": round(c.lat, 5)}
+                 "lon": round(c.lon, 5), "lat": round(c.lat, 5),
+                 "pop": round(pop[c.id]["pop"], 1), "dwellings": round(pop[c.id]["dwellings"], 1)}
         if c.id in placed:
             props["place"] = placed[c.id]["name"]
             props["place_type"] = placed[c.id]["place"]
@@ -94,8 +103,10 @@ def build() -> dict:
         "metadata": {
             "region": cfg["name"], "hex_spacing_km": spacing,
             "bbox": [bbox.west, bbox.south, bbox.east, bbox.north],
-            "sources": [elev["source"], json.loads((RAW / "places.json").read_text())["source"]],
-            "note": "Elevation and places are real open data. No Civ values yet (milestone 1+).",
+            "sources": [elev["source"], json.loads((RAW / "places.json").read_text())["source"], census_raw["source"]],
+            "census": {**census["stats"], "census_night": census_raw["census_night"],
+                       "method": "Mesh Block persons and dwellings shared across hexes by area overlap"},
+            "note": "Elevation, places and Census 2021 population are real open data. Jobs and Civ values are not built yet.",
         },
         "features": features,
     }
