@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import math
 
-from .census import apportion
+from .census import apportion, apportion_jobs
 from .config import ROOT, load_config
 from .hexgrid import SQRT3, Projection, build_grid
 
@@ -85,6 +85,8 @@ def build() -> dict:
     census_raw = json.loads((RAW / "abs_mb_2021.json").read_text())
     census = apportion(census_raw["mesh_blocks"], cells, proj, spacing)
     pop = census["hexes"]
+    jobs_raw = json.loads((RAW / "abs_wpp_sa2_2021.json").read_text())
+    jobs = apportion_jobs(jobs_raw["sa2s"], census_raw["mesh_blocks"], cells, proj, spacing)
 
     features = []
     for c in cells:
@@ -92,7 +94,8 @@ def build() -> dict:
         props = {"id": c.id, "q": c.q, "r": c.r, "elev_m": e, "land_frac": land,
                  "terrain": classify(e, land, cfg["terrain_thresholds_m"]),
                  "lon": round(c.lon, 5), "lat": round(c.lat, 5),
-                 "pop": round(pop[c.id]["pop"], 1), "dwellings": round(pop[c.id]["dwellings"], 1)}
+                 "pop": round(pop[c.id]["pop"], 1), "dwellings": round(pop[c.id]["dwellings"], 1),
+                 "jobs": round(jobs["hexes"][c.id], 1)}
         if c.id in placed:
             props["place"] = placed[c.id]["name"]
             props["place_type"] = placed[c.id]["place"]
@@ -103,10 +106,11 @@ def build() -> dict:
         "metadata": {
             "region": cfg["name"], "hex_spacing_km": spacing,
             "bbox": [bbox.west, bbox.south, bbox.east, bbox.north],
-            "sources": [elev["source"], json.loads((RAW / "places.json").read_text())["source"], census_raw["source"]],
+            "sources": [elev["source"], json.loads((RAW / "places.json").read_text())["source"], census_raw["source"], jobs_raw["source"]],
             "census": {**census["stats"], "census_night": census_raw["census_night"],
                        "method": "Mesh Block persons and dwellings shared across hexes by area overlap"},
-            "note": "Elevation, places and Census 2021 population are real open data. Jobs and Civ values are not built yet.",
+            "jobs": {**jobs["stats"], "census_night": jobs_raw["census_night"], "estimated": True, "by_sa2": jobs["sa2s"]},
+            "note": "Elevation, places and Census 2021 population are real open data. Jobs are ABS SA2 place-of-work totals placed on hexes by an estimate (see docs/DECISIONS.md). Civ values are not built yet.",
         },
         "features": features,
     }

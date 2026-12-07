@@ -29,4 +29,28 @@
 5. *Fractional values.* Hex values are shares, so they are not whole people. The viewer rounds for display, and the data keeps one decimal.
 6. *Hex labels follow OSM place nodes, not population.* The largest hexes (Bunbury's suburbs, Australind, Eaton) carry no place label because the OSM node sits in a different hex. Reading the table by label alone understates Bunbury.
 
-**Not done.** Jobs and workers by place of work (needs POWP or SA2/destination zone data, a coarser join). Next: milestone 1b.
+**Update 2026-12-08.** Jobs are now in: see the jobs layer section below.
+
+| 2026-12-08 | Jobs from the Working Population Profile at **SA2** level, not DZN | The public 2021 WPP DataPack (WA, all geographies, 9 MB) contains SA2, SA3, SA4, LGA, GCCSA and state tables only. Its own readme lists no DZN geography for the WPP, and the ABS says DZN place-of-work data is available in TableBuilder Pro, which needs a login. SA2 is the finest open level. |
+| 2026-12-08 | Jobs = W01B `P_Tot_Tot`: employed persons aged 15+ by place of work | It is the headline count of people working in an area. Full-time, part-time, away from work and hours-not-stated components are kept in the cache. ABS random adjustments mean components can differ from the total by up to about 10. |
+| 2026-12-08 | Cache only the 27 SA2s touching the region: `data/raw/abs_wpp_sa2_2021.json`, 160 KB | Small and reproducible. The 9 MB DataPack is not committed. |
+| 2026-12-08 | Place each SA2's jobs on the grid by the share of the **SA2 polygon's area** on the grid | The Mesh Block cache only covers the region plus a 0.06 degree pad, so for SA2s that extend past the edge (Murray, Wagin, Kojonup) a resident-based share would be computed from a partial set of blocks and overstate the share on the grid. The SA2 polygons are complete. |
+| 2026-12-08 | Inside an SA2, split jobs across Mesh Blocks by **residents**, then onto hexes by area | Chosen over spreading jobs evenly by area, which puts jobs in empty bush and forest: in the Pemberton SA2 even-by-area puts about 1,200 of 1,990 jobs on hexes with no residents, against about 8 with the resident weighting. SA2s with no residents in the cache fall back to area. |
+| 2026-12-08 | Jobs per hex are labelled **estimated** in the viewer, README and this log | The SA2 totals are real; the split within an SA2 is a modelled approximation. |
+
+## Jobs layer: method and limits
+
+**Data.** ABS Census 2021 Working Population Profile DataPack, table W01B (labour force status by age by sex, place of work), SA2, WA. `P_Tot_Tot` is employed persons aged 15 and over whose place of work is in the SA2, Census night 10 August 2021. Boundaries: ASGS Edition 3 (2021) SA2 polygons from the ABS ArcGIS service, thinned to about 50 m. Residents used as weights: the Mesh Block counts already cached for milestone 1. Licence: CC BY 4.0, © Commonwealth of Australia (ABS).
+
+**Method.** For each SA2: jobs on grid = SA2 jobs x (SA2 polygon area inside the hexes / SA2 polygon area). Those jobs are split across the SA2's Mesh Blocks in proportion to the residents in each block, and each block's jobs are split across hexes by area overlap. Mesh Blocks are matched to SA2s by SA2 name. An SA2 with no residents in the cache is spread by area over its polygon (only Denmark, which does not reach the grid).
+
+**Result.** 27 SA2s, 87,673 jobs. About 76,360 (87%) are placed on the 1,775 hexes. The rest is in SA2s that hang over the edge: Waroona (2,327 jobs, none on the grid), Denmark (2,037, none), Murray (3,039, about 320 on the grid), Wagin (1,859, about 420), Kojonup (1,848, about 8), and the fringes of Harvey, Bridgetown - Boyup Brook and Pemberton.
+
+**Limits.**
+1. *Estimated within each SA2.* SA2 totals are real ABS figures. The hex values inside an SA2 are an estimate, because jobs are assumed to sit where residents live, in proportion to residents.
+2. *Industrial and commercial areas with few residents are under-placed.* The Davenport SA2 has 4,295 jobs and 10 residents; much of its jobs land in the neighbouring Bunbury hex rather than in the industrial estate. Weighting by the area of workplace-type Mesh Blocks (Commercial, Industrial, Education, Hospital/Medical, Transport) was tried and rejected: it needs an arbitrary exchange rate between a resident and a square kilometre of workplace land, and it moved thousands of jobs on a guess.
+3. *Edge SA2s use an area share.* Assuming jobs are spread evenly by area across a large edge SA2 is crude, but the amounts involved are small (a few hundred jobs at most).
+4. *Place of work, week before Census night.* People working from home are counted at their employer's workplace where one was given; people with no fixed workplace are coded separately and are not in these SA2 totals. Census night was during COVID-19 restrictions, which changed working patterns.
+5. *Coarse geography.* SA2s are much larger than the 5 km hexes, so the resident weighting is doing a lot of work. Finer place-of-work data (Destination Zones) would reduce this, but is not in the public DataPack.
+6. *ABS random adjustments* for confidentiality apply to all cells.
+7. *Hex labels follow OSM place nodes*, as for population.

@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 1.** A working hex grid with real elevation, real place names and **ABS Census 2021 population and dwellings on every hex**, in a static viewer (Terrain, Elevation and Population colour modes, with hover values). Jobs by place of work and the **Civ values** (gold, districts, citizens) are not built yet. Nothing in the repo is simulated or made up.
+> **Status: milestone 1b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). The **Civ values** (gold, districts, citizens) are not built yet. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -15,7 +15,8 @@ Every hex tells a true story about the place it covers. Gold is the local econom
 | Terrain (plains, hills, highlands, sea) | Copernicus DEM elevation | **Done (heuristic)** |
 | Cities | OpenStreetMap place nodes (city, town, village) | **Done** (names only) |
 | Population | ABS Census 2021 Mesh Block persons and dwellings, apportioned to hexes by area overlap | **Done** (usual residents) |
-| Citizens | ABS Census workforce by place of work (SA2/SA1) | Planned (jobs not built yet) |
+| Jobs (workers by place of work) | ABS Census 2021 Working Population Profile, SA2 totals, placed on hexes using residents as the guide | **Done, estimated within each SA2** |
+| Citizens | Same jobs data, shown in Civ terms | Planned |
 | Districts | Local industry mix (ANZSIC industry of employment), top specialisations per city | Planned |
 | Gold | Estimated local output from jobs x industry value-added. ABS publishes GDP by state only, so this is an estimate and will be labelled as one | Planned |
 | Production / power | AEMO generators and Geoscience Australia mines | Planned |
@@ -31,7 +32,8 @@ Verified to exist at the time of writing. Check each licence before reuse.
 | **Used now:** Copernicus DEM GLO-90, via Open-Meteo Elevation API (CC BY 4.0) | Elevation | [open-meteo.com/en/docs/elevation-api](https://open-meteo.com/en/docs/elevation-api) |
 | **Used now:** OpenStreetMap contributors, via Overpass API (ODbL) | Place names | [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) |
 | **Used now:** ABS Census 2021 Mesh Block counts and ASGS Edition 3 Mesh Block boundaries (CC BY 4.0) | Population and dwellings per hex | [Mesh Block counts](https://www.abs.gov.au/census/guide-census-data/mesh-block-counts/2021), [ASGS boundary service](https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/MB/FeatureServer/0) |
-| ABS Census DataPacks | Workforce by place of work, industry (next) | [abs.gov.au/census/find-census-data/datapacks](https://www.abs.gov.au/census/find-census-data/datapacks) |
+| **Used now:** ABS Census 2021 Working Population Profile DataPack, table W01B, by SA2 (CC BY 4.0), with ASGS 2021 SA2 boundaries | Jobs by place of work | [DataPacks](https://www.abs.gov.au/census/find-census-data/datapacks) |
+| ABS Census DataPacks | Industry of employment by place of work (next) | [abs.gov.au/census/find-census-data/datapacks](https://www.abs.gov.au/census/find-census-data/datapacks) |
 | ABS ASGS Edition 3 boundaries | SA1/SA2/LGA polygons to aggregate onto hexes | [abs.gov.au ... asgs-edition-3](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026) |
 | ABS Data by Region and Regional Population | Regional economy and population series | [dbr.abs.gov.au](https://dbr.abs.gov.au/), [regional population](https://www.abs.gov.au/statistics/people/population/regional-population) |
 | ABS Data API | Programmatic ABS access | [data api guide](https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide) |
@@ -77,6 +79,26 @@ Headline numbers (Census night, 10 August 2021):
 
 Pick the **Population (Census 2021)** mode in the viewer, then hover a hex for its residents, density and dwellings.
 
+## Jobs layer (milestone 1b)
+
+Source: ABS Census 2021 **Working Population Profile** DataPack (WA, all geographies), table W01B: employed people aged 15 and over, counted by **place of work**, for each Statistical Area Level 2 (SA2). The public DataPack has no Destination Zone (DZN) tables (DZN place-of-work data needs ABS TableBuilder Pro), so SA2 is the finest open level. SA2s are big: 27 touch the region, and some are thousands of square kilometres.
+
+**The SA2 totals are real ABS numbers. Where those jobs sit inside an SA2 is an estimate.** Method:
+
+1. How much of an SA2 is on the grid: the share of the SA2 polygon's area inside the hexes. This only matters for SA2s that hang over the edge of the region.
+2. Where inside the SA2 the jobs go: split across the SA2's Mesh Blocks in proportion to their **residents** (ABS Mesh Block counts), then each Mesh Block's share is split across hexes by area overlap.
+
+Headline numbers (Census 2021):
+
+- The 27 SA2s that touch the region hold **87,673 jobs**. **About 76,360 (87%)** are placed on the 1,775 hexes. Most of the rest belongs to large SA2s (Waroona, Denmark, Murray, Wagin, Kojonup) that only clip the region's edge; two of them (Waroona, Denmark) do not reach the grid at all.
+- 775 hexes have at least one job; 65 have 100 or more. The 10 biggest hexes hold 54% of the jobs on the grid.
+- Biggest job hexes (nearest town in brackets): central Bunbury about 12,400 (Bunbury), Bunbury about 5,000, Bunbury about 4,600, about 3,500 (Wonnerup), Margaret River about 3,200, Busselton about 3,200, Collie about 3,000, Dunsborough about 2,300, Davenport industrial area about 2,000 (Dardanup).
+- Biggest SA2s by jobs: South Bunbury - Bunbury 11,380; Busselton - East 5,664; Busselton - West 5,145; Busselton Surrounds 5,109; East Bunbury - Glen Iris 4,974.
+
+Known weakness: jobs are assumed to sit where residents live. Industrial areas with few residents are under-placed. The Davenport industrial SA2 (4,295 jobs, 10 residents) is the clearest case: much of it lands in the neighbouring Bunbury hex. Details and other limits are in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+Pick the **Jobs (Census 2021, estimated)** mode in the viewer, then hover a hex for its jobs.
+
 ## Run it
 
 Needs Python 3.10+ and nothing else.
@@ -96,7 +118,8 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 |---|---|---|
 | 0 | Hex grid, config, elevation and places, static viewer, tests | Done |
 | 1 | Census 2021 population and dwellings on hexes (Mesh Block areal weighting), population layer in the viewer | **Done** |
-| 1b | Jobs by place of work (Census POWP / destination zones) apportioned to hexes | **Next** |
+| 1b | Jobs by place of work (Working Population Profile, SA2) placed on hexes, jobs layer in the viewer | **Done (estimated within SA2)** |
+| 1c | Finer jobs: DZN place-of-work data (TableBuilder Pro) if it can be obtained, and industry of employment by place of work | Next |
 | 2 | Citizens and districts from industry-of-employment; city detail panel | |
 | 3 | Gold estimate, with method and caveats shown in the UI | |
 | 4 | Land layers: CAPAD parks, DBCA fire history, AEMO generators, mines | |
@@ -105,4 +128,4 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 
 ## Licence and attribution
 
-Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population and dwellings: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts and ASGS Edition 3, CC BY 4.0. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
+Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.

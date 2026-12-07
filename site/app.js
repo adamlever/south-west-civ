@@ -16,6 +16,19 @@ function popColour(pop) {
   for (const [limit, colour] of POP_STOPS) if (pop >= limit) c = colour;
   return c;
 }
+// Jobs per hex (ABS Census 2021 Working Population Profile, place of work, by SA2, placed on hexes by
+// an estimate: see docs/DECISIONS.md). Same class breaks as population, blue palette.
+const JOB_STOPS = [[0, '#f2f2f2', 'none'], [1, '#deebf7', '1 to 24'], [25, '#9ecae1', '25 to 99'],
+  [100, '#4292c6', '100 to 499'], [500, '#2171b5', '500 to 1,999'], [2000, '#084594', '2,000 to 4,999'],
+  [5000, '#08306b', '5,000+']];
+
+function jobColour(jobs) {
+  if (jobs === null || jobs === undefined) return TERRAIN.unknown;
+  let c = JOB_STOPS[0][1];
+  for (const [limit, colour] of JOB_STOPS) if (jobs >= limit) c = colour;
+  return c;
+}
+
 const fmt = (n) => Math.round(n).toLocaleString('en-AU');
 
 function elevColour(e) {
@@ -39,6 +52,7 @@ const style = (f) => ({
   weight: 0.6, color: '#fff', fillOpacity: 0.62,
   fillColor: layerMode === 'terrain' ? TERRAIN[f.properties.terrain]
     : layerMode === 'population' ? popColour(f.properties.pop)
+    : layerMode === 'jobs' ? jobColour(f.properties.jobs)
     : (f.properties.terrain === 'sea' ? TERRAIN.sea : elevColour(f.properties.elev_m)),
 });
 
@@ -47,6 +61,8 @@ function legend() {
     ? Object.entries(TERRAIN).filter(([k]) => k !== 'unknown')
     : layerMode === 'population'
       ? POP_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' people'), c])
+    : layerMode === 'jobs'
+      ? JOB_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' jobs'), c])
       : [['sea', TERRAIN.sea], ...ELEV_STOPS.map(([m, c]) => [`${m}+ m`, c])];
   document.getElementById('legend').innerHTML = items
     .map(([k, c]) => `<div><span class="swatch" style="background:${c}"></span>${k}</div>`).join('');
@@ -58,7 +74,8 @@ fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
   const cen = m.census;
   document.getElementById('meta').textContent =
     `${fc.features.length} hexes, ${m.hex_spacing_km} km spacing. ` +
-    `${fmt(cen.persons_on_grid)} Census 2021 residents on the grid. Data: ${m.sources.join('; ')}.`;
+    `${fmt(cen.persons_on_grid)} Census 2021 residents and about ${fmt(m.jobs.jobs_on_grid)} jobs (estimated placement) on the grid. ` +
+    `Data: ${m.sources.join('; ')}.`;
   gridLayer = L.geoJSON(fc, {
     style,
     onEachFeature: (f, layer) => {
@@ -67,7 +84,8 @@ fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
         `<b>${p.place || 'Hex ' + p.id}</b>${p.place ? ' (' + p.place_type + ')' : ''}<br>` +
         `${p.terrain}, mean land elevation ${p.elev_m} m, ${Math.round(p.land_frac * 100)}% land<br>` +
         `<b>Population ${fmt(p.pop)}</b> (${fmt(p.pop / HEX_KM2)} per km&sup2;), ${fmt(p.dwellings)} dwellings` +
-        `<br><span class="note">Census 2021, apportioned by area from Mesh Blocks</span>`);
+        `<br><b>Jobs ${fmt(p.jobs)}</b> (estimated)` +
+        `<br><span class="note">Census 2021. Population apportioned by area from Mesh Blocks; jobs are SA2 place-of-work totals placed by residents</span>`);
     },
   }).addTo(map);
   placeLayer = L.layerGroup(fc.features.filter((f) => f.properties.place).map((f) => {
