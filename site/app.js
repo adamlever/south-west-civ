@@ -46,7 +46,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 let layerMode = 'terrain';
 let HEX_KM2 = 21.65; // replaced from metadata once loaded
-let gridLayer, placeLayer;
+let gridLayer, placeLayer, cityLayer;
 
 const style = (f) => ({
   weight: 0.6, color: '#fff', fillOpacity: 0.62,
@@ -104,4 +104,52 @@ document.querySelectorAll('input[name=layer]').forEach((el) => el.addEventListen
 document.getElementById('places').addEventListener('change', (e) => {
   if (!placeLayer) return;
   e.target.checked ? placeLayer.addTo(map) : map.removeLayer(placeLayer);
+});
+
+// Cities (milestone 2): ABS Urban Centres and Localities 2021 footprints, with tier, Census population,
+// land-use districts (Mesh Block categories) and estimated industry specialisations.
+const TIER_STYLE = {
+  'Major city': { radius: 11, color: '#6a1b9a' },
+  City: { radius: 9, color: '#8e24aa' },
+  Town: { radius: 7, color: '#ab47bc' },
+  'Small town': { radius: 5.5, color: '#ce93d8' },
+  Locality: { radius: 4, color: '#e1bee7' },
+};
+const pct = (x) => `${Math.round(x * 100)}%`;
+
+function cityTooltip(p) {
+  const lu = p.land_use_districts.length
+    ? p.land_use_districts.map((d) => `${d.district} (${d.area_km2} km&sup2;)`).join(', ')
+    : 'none recorded';
+  const ind = p.top_industries.length
+    ? p.top_industries.map((d) => `${d.industry} ${pct(d.share)}`).join(', ')
+    : 'not available';
+  return `<b>${p.name}</b> &middot; ${p.tier}<br>` +
+    `Population ${fmt(p.population)}, ${fmt(p.dwellings)} dwellings (Census 2021)<br>` +
+    `<b>Districts (land use):</b> ${lu}<br>` +
+    `<b>Top industries (estimated):</b> ${ind}<br>` +
+    `<span class="note">ABS Urban Centre/Locality. Industry mix estimated from SA2 place-of-work data</span>`;
+}
+
+fetch('data/cities.geojson').then((r) => r.json()).then((fc) => {
+  const shapes = L.geoJSON(fc, {
+    style: { color: '#6a1b9a', weight: 1.5, fillColor: '#ab47bc', fillOpacity: 0.12, dashArray: '4 3' },
+    onEachFeature: (f, layer) => layer.bindTooltip(cityTooltip(f.properties)),
+  });
+  const marks = L.layerGroup(fc.features.map((f) => {
+    const p = f.properties;
+    const t = TIER_STYLE[p.tier] || TIER_STYLE.Locality;
+    const dot = L.circleMarker([p.lat, p.lon], {
+      radius: t.radius, color: '#fff', weight: 1.5, fillColor: t.color, fillOpacity: 0.9,
+    }).bindTooltip(cityTooltip(p));
+    const label = L.marker([p.lat, p.lon], { interactive: false, icon: L.divIcon({
+      className: 'city-label', html: `${p.name}<small>${p.tier}</small>`, iconSize: [0, 0] }) });
+    return L.layerGroup([dot, label]);
+  }));
+  cityLayer = L.layerGroup([shapes, marks]);
+  const box = document.getElementById('cities');
+  if (box.checked) cityLayer.addTo(map);
+  box.addEventListener('change', (e) => {
+    e.target.checked ? cityLayer.addTo(map) : map.removeLayer(cityLayer);
+  });
 });

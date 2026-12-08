@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 1b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). The **Civ values** (gold, districts, citizens) are not built yet. Nothing in the repo is simulated or made up.
+> **Status: milestone 2.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Gold and citizens are not built yet. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -13,11 +13,12 @@ Every hex tells a true story about the place it covers. Gold is the local econom
 | Civ concept | Real-world source | Status |
 |---|---|---|
 | Terrain (plains, hills, highlands, sea) | Copernicus DEM elevation | **Done (heuristic)** |
-| Cities | OpenStreetMap place nodes (city, town, village) | **Done** (names only) |
+| Cities | ABS Urban Centres and Localities 2021 footprints, Census population from Mesh Block counts, size tiers | **Done** |
+| Place names | OpenStreetMap place nodes (city, town, village) | **Done** (names only) |
 | Population | ABS Census 2021 Mesh Block persons and dwellings, apportioned to hexes by area overlap | **Done** (usual residents) |
 | Jobs (workers by place of work) | ABS Census 2021 Working Population Profile, SA2 totals, placed on hexes using residents as the guide | **Done, estimated within each SA2** |
 | Citizens | Same jobs data, shown in Civ terms | Planned |
-| Districts | Local industry mix (ANZSIC industry of employment), top specialisations per city | Planned |
+| Districts | Land-use districts from ABS Mesh Block categories (Commercial, Industrial, Education, Health, Parkland), plus top industry specialisations from SA2 industry of employment by place of work (estimated) | **Done** (industry part estimated) |
 | Gold | Estimated local output from jobs x industry value-added. ABS publishes GDP by state only, so this is an estimate and will be labelled as one | Planned |
 | Production / power | AEMO generators and Geoscience Australia mines | Planned |
 | Culture / wonders | Parks (CAPAD), tourism visitors, heritage sites, chosen by published rules | Planned |
@@ -99,6 +100,29 @@ Known weakness: jobs are assumed to sit where residents live. Industrial areas w
 
 Pick the **Jobs (Census 2021, estimated)** mode in the viewer, then hover a hex for its jobs.
 
+## Cities and districts (milestone 2)
+
+**Cities** are ABS **Urban Centres and Localities (UCL) 2021**, the ABS geography for built-up towns. There are 27 UCLs touching the region; Yarloop is left out because 98% of it is off the grid, leaving **26 cities**. The rural balance ("Remainder of State") is not a city.
+
+**Population** of a city is the ABS Census 2021 Mesh Block count of usual residents, summed over the Mesh Blocks whose centre point falls inside the UCL. Checked against published ABS QuickStats: Bunbury 75,179 here vs 75,196 published, Busselton 27,137 vs 27,233, Margaret River 7,463 vs 7,430 (all within 0.5%).
+
+**Size tiers** are our own game convention based on that population, not an ABS classification:
+
+| Tier | Population | Cities |
+|---|---|---|
+| Major city | 50,000+ | 1: Bunbury (75,179) |
+| City | 10,000 to 49,999 | 1: Busselton (27,137) |
+| Town | 5,000 to 9,999 | 3: Margaret River (7,463), Collie (7,185), Dunsborough (7,162) |
+| Small town | 1,000 to 4,999 | 8: Manjimup, Harvey, Donnybrook, Capel, Bridgetown, Cowaramup, Binningup, Augusta |
+| Locality | under 1,000 | 13: Boyanup, Brunswick, Gnarabup - Prevelly, Pemberton, Burekup, Nannup, Dardanup, Boyup Brook, Peppermint Grove Beach, Allanson, Cookernup, Greenbushes, Balingup |
+
+**Districts**, two kinds, both from real ABS data:
+
+- **Land-use districts**: from ABS Mesh Block categories inside the city. Commercial, Industrial, Education, Health (Hospital/Medical) and Parkland. A district is listed when the city contains at least one Mesh Block of that category. Bunbury, Busselton, Margaret River and Collie have all five. Dunsborough has Commercial, Education and Parkland. Several small localities have only Parkland or Education, and Cookernup has none.
+- **Industry specialisations (estimated)**: the top three ANZSIC industry divisions of jobs by place of work, from the Working Population Profile (W09) by SA2. SA2 figures are shared with a city by the share of the SA2's Mesh Block area inside the city. Examples: Bunbury: health care and social assistance 19%, retail 13%, construction 10%. Collie: manufacturing 25%, mining 16%. Margaret River: accommodation and food services 16%. Dunsborough: accommodation and food services 20%.
+
+In the viewer, tick **Cities and districts** to show city footprints, markers sized by tier and labels. Hover a city for its tier, population, dwellings, land-use districts and top industries. The data is in `site/data/cities.geojson`.
+
 ## Run it
 
 Needs Python 3.10+ and nothing else.
@@ -119,8 +143,9 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 | 0 | Hex grid, config, elevation and places, static viewer, tests | Done |
 | 1 | Census 2021 population and dwellings on hexes (Mesh Block areal weighting), population layer in the viewer | **Done** |
 | 1b | Jobs by place of work (Working Population Profile, SA2) placed on hexes, jobs layer in the viewer | **Done (estimated within SA2)** |
-| 1c | Finer jobs: DZN place-of-work data (TableBuilder Pro) if it can be obtained, and industry of employment by place of work | Next |
-| 2 | Citizens and districts from industry-of-employment; city detail panel | |
+| 1c | Finer jobs: DZN place-of-work data (TableBuilder Pro) if it can be obtained; SA2 industry of employment by place of work is now cached and used for city districts | Next |
+| 2 | Towns as cities (ABS Urban Centres and Localities), size tiers, districts (land use and industry), cities layer and hover in the viewer | **Done** (industry specialisations estimated) |
+| 2b | City detail panel; citizens in Civ terms | Next after 1c |
 | 3 | Gold estimate, with method and caveats shown in the UI | |
 | 4 | Land layers: CAPAD parks, DBCA fire history, AEMO generators, mines | |
 | 5 | Wonders by published rules, plus lenses and advisors | |

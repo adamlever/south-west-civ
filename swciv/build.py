@@ -21,11 +21,13 @@ import json
 import math
 
 from .census import apportion, apportion_jobs
+from .cities import build_cities
 from .config import ROOT, load_config
 from .hexgrid import SQRT3, Projection, build_grid
 
 RAW = ROOT / "data" / "raw"
 OUT = ROOT / "site" / "data" / "grid.geojson"
+CITIES_OUT = ROOT / "site" / "data" / "cities.geojson"
 PLACE_RANK = {"city": 0, "town": 1, "village": 2}
 
 
@@ -116,6 +118,34 @@ def build() -> dict:
     }
 
 
+def build_cities_fc() -> dict:
+    cfg = load_config()
+    bbox, spacing = cfg["bbox"], cfg["hex_spacing_km"]
+    cells = build_grid(bbox, spacing)
+    proj = Projection(*bbox.centre)
+    ucl_raw = json.loads((RAW / "abs_ucl_2021.json").read_text())
+    mb_raw = json.loads((RAW / "abs_mb_2021.json").read_text())
+    wpp_raw = json.loads((RAW / "abs_wpp_sa2_2021.json").read_text())
+    res = build_cities(ucl_raw["ucls"], mb_raw["mesh_blocks"], wpp_raw["sa2s"], cells, proj, spacing)
+    feats = []
+    for c in res["cities"]:
+        geom = c.pop("geometry")
+        feats.append({"type": "Feature", "properties": c,
+                      "geometry": {"type": "MultiPolygon", "coordinates": geom}})
+    return {
+        "type": "FeatureCollection",
+        "metadata": {
+            "region": cfg["name"],
+            "sources": [ucl_raw["source"], mb_raw["source"], wpp_raw["source"]],
+            "cities": res["stats"],
+            "note": "Cities are ABS Urban Centres and Localities 2021. Population is summed from Mesh Block counts "
+                    "(approximate at boundaries). Land-use districts are ABS Mesh Block categories. Industry "
+                    "specialisations are estimated from SA2 industry-of-employment by place of work.",
+        },
+        "features": feats,
+    }
+
+
 def main() -> None:
     fc = build()
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -123,6 +153,9 @@ def main() -> None:
     n = len(fc["features"])
     placed = sum("place" in f["properties"] for f in fc["features"])
     print(f"Wrote {OUT.relative_to(ROOT)}: {n} hexes, {placed} with a place, {OUT.stat().st_size/1024:.0f} KB")
+    cf = build_cities_fc()
+    CITIES_OUT.write_text(json.dumps(cf, separators=(",", ":")))
+    print(f"Wrote {CITIES_OUT.relative_to(ROOT)}: {len(cf['features'])} cities, {CITIES_OUT.stat().st_size/1024:.0f} KB")
 
 
 if __name__ == "__main__":

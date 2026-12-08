@@ -54,3 +54,32 @@
 5. *Coarse geography.* SA2s are much larger than the 5 km hexes, so the resident weighting is doing a lot of work. Finer place-of-work data (Destination Zones) would reduce this, but is not in the public DataPack.
 6. *ABS random adjustments* for confidentiality apply to all cells.
 7. *Hex labels follow OSM place nodes*, as for population.
+
+| 2026-12-08 | Cities = ABS Urban Centres and Localities (UCL) 2021 | UCL is the ABS geography built to represent built-up towns and localities, with boundaries that follow the built-up area. Significant Urban Areas are broader (they group towns and hinterland) and there are only a handful in the region. OSM place nodes are single points with no footprint or population. UCL boundaries come from the ABS ArcGIS service (31 KB for the region). |
+| 2026-12-08 | City population = Mesh Block counts summed by representative point inside the UCL | Avoids a second population download and reuses the cached Mesh Blocks. Mesh Blocks nest inside UCLs by design, so a centre-point test is close: within 0.5% of published QuickStats for Bunbury, Busselton and Margaret River. |
+| 2026-12-08 | Size tiers from Census population: Major city 50,000+, City 10,000+, Town 5,000+, Small town 1,000+, Locality under 1,000 | Our own game convention, chosen so the tiers separate Bunbury, Busselton, the mid-size towns and the small localities. Not an ABS classification. The 1,000 line matches the ABS split between urban centres and bounded localities. |
+| 2026-12-08 | Leave out Yarloop | Only 2% of its UCL polygon is on the hex grid. |
+| 2026-12-08 | Two kinds of district: land use (Mesh Block categories) and industry specialisation (SA2 W09) | Land use is located inside the city and is real. Industry of employment is only published by SA2 (place of work), which is coarser than a town, so the industry mix of a city is an estimate. |
+| 2026-12-08 | Industry mix of a city = SA2 industry jobs weighted by the share of the SA2's Mesh Block area that is inside the city | Uses only cached data. Assumes each industry is spread evenly by area across its SA2. Labelled estimated. |
+| 2026-12-08 | No "citizens" number per city | A city's jobs cannot be read off reliably: weighting SA2 jobs by area gives Collie about 50 jobs, which is plainly wrong for a town of 7,000. Citizens wait for better place-of-work data (1c) or a stated method. |
+
+## Cities and districts: method and limits
+
+**Data.** ABS ASGS Edition 3 (2021) Urban Centres and Localities boundaries (ABS ArcGIS service). ABS Census 2021 Mesh Block counts and categories (cached). ABS Census 2021 Working Population Profile, tables W09A/W09B, industry of employment by place of work, SA2 (added to the cached `abs_wpp_sa2_2021.json`). Licence: CC BY 4.0, © Commonwealth of Australia (ABS).
+
+**Method.**
+1. Keep UCLs that touch the region, drop the rural balance, drop any UCL with less than half its area on the hex grid (Yarloop).
+2. Assign each Mesh Block to a UCL if the area centroid of its largest part is inside the UCL polygon. Sum persons and dwellings, and tally Mesh Block categories.
+3. Land-use districts: Commercial, Industrial, Education, Hospital/Medical (shown as Health), Parkland, listed when at least one Mesh Block of that category is in the city, with block count and area.
+4. Industry specialisations: for each SA2, the share of its Mesh Block area inside the city weights its W09 industry division counts. Sum over SA2s, then take the top three divisions by share. Shares are of the stated divisions; "inadequately described" and "not stated" (about 3 to 6% of jobs) are excluded from the denominator.
+5. Marker position: centroid of the city's largest polygon. Checked to fall inside every city.
+
+**Result.** 26 cities: 1 Major city (Bunbury 75,179), 1 City (Busselton 27,137), 3 Towns (Margaret River 7,463, Collie 7,185, Dunsborough 7,162), 8 Small towns, 13 Localities. City population total 150,553 of 183,758 residents on the grid.
+
+**Limits.**
+1. *Population is approximate at the boundary.* A Mesh Block straddling the UCL edge is counted wholly in or wholly out. Differences from published UCL figures are under 0.5% for the three checked.
+2. *Tiers are a game convention*, not an official ABS class.
+3. *Land-use districts say a district exists, not how important it is.* One small Education Mesh Block gives Greenbushes an Education district. Parkland is widespread and includes bush and reserves inside the UCL boundary.
+4. *Industry specialisations are estimated.* SA2 industry jobs are assumed to be spread evenly by area across the SA2, so a town inside a large rural SA2 inherits the industry mix of the whole SA2, including farms, mines and forests outside the town. Small localities (for example Nannup, in the Pemberton SA2) are the weakest. Bunbury is better because it covers several SA2s that sit largely inside it.
+5. *Census 2021 vintage*, with ABS random adjustments.
+6. *No citizens or gold yet.*

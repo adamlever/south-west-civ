@@ -12,13 +12,14 @@
   <div id="map"></div>
   <aside id="panel">
     <h1>South West Civ</h1>
-    <p class="sub">Milestone 1b: real elevation, place names, ABS Census 2021 population and jobs by place of work (estimated placement within each SA2) on a 5&nbsp;km hex grid. Civ values (gold, districts, citizens) are not built yet.</p>
+    <p class="sub">Milestone 2: real elevation, place names, ABS Census 2021 population and jobs, plus towns as cities (ABS Urban Centres and Localities) with size tiers and districts. Gold and citizens are not built yet.</p>
     <label><input type="radio" name="layer" value="terrain" checked> Terrain</label>
     <label><input type="radio" name="layer" value="elevation"> Elevation</label>
     <label><input type="radio" name="layer" value="population"> Population (Census 2021)</label>
     <label><input type="radio" name="layer" value="jobs"> Jobs (Census 2021, estimated)</label>
     <div id="legend"></div>
     <label><input type="checkbox" id="places" checked> Place names</label>
+    <label><input type="checkbox" id="cities" checked> Cities and districts</label>
     <p class="attr" id="meta"></p>
   </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
