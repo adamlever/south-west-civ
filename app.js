@@ -128,22 +128,26 @@ function cityTooltip(p) {
     `Population ${fmt(p.population)}, ${fmt(p.dwellings)} dwellings (Census 2021)<br>` +
     `<b>Districts (land use):</b> ${lu}<br>` +
     `<b>Top industries (estimated):</b> ${ind}<br>` +
-    `<span class="note">ABS Urban Centre/Locality. Industry mix estimated from SA2 place-of-work data</span>`;
+    `<span class="note">ABS Urban Centre/Locality. Industry mix estimated from SA2 place-of-work data. Click for details</span>`;
 }
 
 fetch('data/cities.geojson').then((r) => r.json()).then((fc) => {
   const shapes = L.geoJSON(fc, {
     style: { color: '#6a1b9a', weight: 1.5, fillColor: '#ab47bc', fillOpacity: 0.12, dashArray: '4 3' },
-    onEachFeature: (f, layer) => layer.bindTooltip(cityTooltip(f.properties)),
+    onEachFeature: (f, layer) => {
+      layer.bindTooltip(cityTooltip(f.properties));
+      layer.on('click', () => { layer.closeTooltip(); showCity(f.properties); });
+    },
   });
   const marks = L.layerGroup(fc.features.map((f) => {
     const p = f.properties;
     const t = TIER_STYLE[p.tier] || TIER_STYLE.Locality;
     const dot = L.circleMarker([p.lat, p.lon], {
       radius: t.radius, color: '#fff', weight: 1.5, fillColor: t.color, fillOpacity: 0.9,
-    }).bindTooltip(cityTooltip(p));
-    const label = L.marker([p.lat, p.lon], { interactive: false, icon: L.divIcon({
-      className: 'city-label', html: `${p.name}<small>${p.tier}</small>`, iconSize: [0, 0] }) });
+    }).bindTooltip(cityTooltip(p)).on('click', function () { this.closeTooltip(); showCity(p); });
+    const label = L.marker([p.lat, p.lon], { icon: L.divIcon({
+      className: 'city-label', html: `${p.name}<small>${p.tier}</small>`, iconSize: [0, 0] }) })
+      .bindTooltip(cityTooltip(p)).on('click', function () { this.closeTooltip(); showCity(p); });
     return L.layerGroup([dot, label]);
   }));
   cityLayer = L.layerGroup([shapes, marks]);
@@ -153,3 +157,36 @@ fetch('data/cities.geojson').then((r) => r.json()).then((fc) => {
     e.target.checked ? cityLayer.addTo(map) : map.removeLayer(cityLayer);
   });
 });
+
+// City detail panel (milestone 2b). Opens when a city marker or footprint is clicked.
+function showCity(p) {
+  const differs = Math.abs(p.residents_hex - p.citizens) >= 1;
+  const lu = p.land_use_districts.length
+    ? '<ul>' + p.land_use_districts.map((d) => `<li>${d.district}: ${d.area_km2} km&sup2; (${d.mesh_blocks} Mesh Block${d.mesh_blocks === 1 ? '' : 's'})</li>`).join('') + '</ul>'
+    : '<p>None recorded</p>';
+  const ind = p.top_industries.length
+    ? '<ol>' + p.top_industries.map((d) => `<li>${d.industry} ${pct(d.share)}</li>`).join('') + '</ol>'
+    : '<p>Not available</p>';
+  const ratio = p.jobs_per_resident === null || p.jobs_per_resident === undefined
+    ? 'not available' : `${p.jobs_per_resident.toFixed(2)} jobs per resident`;
+  document.getElementById('city-detail-body').innerHTML =
+    `<h2>${p.name}</h2><p class="tier">${p.tier}${p.ucl_class !== p.tier ? ' &middot; ' + p.ucl_class : ''}</p>` +
+    `<dl>` +
+    `<dt>Citizens</dt><dd>${fmt(p.citizens)} <span class="note">Census 2021 usual residents, Urban Centre/Locality</span></dd>` +
+    (differs ? `<dt>Residents from hex data</dt><dd>${fmt(p.residents_hex)}</dd>` : '') +
+    `<dt>Jobs <span class="est">estimated</span></dt><dd>${fmt(p.jobs_hex)}</dd>` +
+    `<dt>Jobs-to-residents ratio <span class="est">estimated</span></dt><dd>${ratio}</dd>` +
+    `<dt>Dwellings</dt><dd>${fmt(p.dwellings)}</dd>` +
+    `</dl>` +
+    `<h3>Main land-use districts</h3>${lu}` +
+    `<h3>Top industries <span class="est">estimated</span></h3>${ind}` +
+    `<p class="note">Jobs are ABS place-of-work totals for SA2s, placed on hexes and shared out to the city by where residents live. ` +
+    `They are estimates, not counts of jobs inside the city boundary.` +
+    (p.name === 'Bunbury' ? ' The Davenport industrial area lies inside Bunbury, but its jobs were placed by residents, so they sit partly in neighbouring Bunbury hexes.' : '') +
+    `</p>`;
+  document.getElementById('city-detail').hidden = false;
+}
+
+function hideCity() { document.getElementById('city-detail').hidden = true; }
+document.getElementById('city-close').addEventListener('click', hideCity);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideCity(); });
