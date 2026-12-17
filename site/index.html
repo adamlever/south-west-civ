@@ -10,9 +10,13 @@
 </head>
 <body>
   <div id="map"></div>
+  <aside id="city-detail" hidden aria-live="polite">
+    <button id="city-close" type="button" aria-label="Close city details">&times;</button>
+    <div id="city-detail-body"></div>
+  </aside>
   <aside id="panel">
     <h1>South West Civ</h1>
-    <p class="sub">Milestone 2: real elevation, place names, ABS Census 2021 population and jobs, plus towns as cities (ABS Urban Centres and Localities) with size tiers and districts. Gold and citizens are not built yet.</p>
+    <p class="sub">Milestone 2b: real elevation, place names, ABS Census 2021 population and jobs, plus towns as cities (ABS Urban Centres and Localities) with size tiers and districts. Click a city for its details. Gold is not built yet.</p>
     <label><input type="radio" name="layer" value="terrain" checked> Terrain</label>
     <label><input type="radio" name="layer" value="elevation"> Elevation</label>
     <label><input type="radio" name="layer" value="population"> Population (Census 2021)</label>

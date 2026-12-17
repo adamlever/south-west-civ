@@ -82,4 +82,20 @@
 3. *Land-use districts say a district exists, not how important it is.* One small Education Mesh Block gives Greenbushes an Education district. Parkland is widespread and includes bush and reserves inside the UCL boundary.
 4. *Industry specialisations are estimated.* SA2 industry jobs are assumed to be spread evenly by area across the SA2, so a town inside a large rural SA2 inherits the industry mix of the whole SA2, including farms, mines and forests outside the town. Small localities (for example Nannup, in the Pemberton SA2) are the weakest. Bunbury is better because it covers several SA2s that sit largely inside it.
 5. *Census 2021 vintage*, with ABS random adjustments.
-6. *No citizens or gold yet.*
+6. *Citizens and jobs per city were added in milestone 2b (below). Gold is not built yet.*
+
+| 2026-12-17 | City jobs and residents from the hex layers, shared out by where residents live | A plain area share of each hex undercounts towns: hexes are about 5 km across, and residents and jobs sit where people live, not evenly across a hex. Area shares gave Bunbury about 46,300 residents against 75,179 citizens. Sharing by residents gives Bunbury 75,179. |
+| 2026-12-17 | Citizens = UCL population. Show the hex-based residents count only if it differs by 1 or more | The two agree for all 26 cities, so the panel stays uncluttered. |
+| 2026-12-17 | Jobs and the jobs-to-residents ratio are labelled estimated in the panel | Hex jobs are SA2 totals placed on hexes (milestone 1b), and sharing them to cities uses residents as the guide. |
+| 2026-12-17 | City labels are clickable as well as markers and outlines | Labels are easier to tap, especially on a phone. |
+
+## City detail panel: method and limits
+
+**Method.** For each city, take the Mesh Blocks inside it (milestone 2 assignment). For each such block, split its residents across hexes by area overlap (milestone 1). For each hex, the city's share of the hex = residents of the city's blocks on that hex / residents of all blocks on that hex. Multiply the hex's residents and jobs by that share and sum over hexes. `jobs_per_resident` = jobs / residents.
+
+**Limits.**
+1. *Jobs are estimated twice over.* The hex jobs are SA2 place-of-work totals placed by residents (milestone 1b), and the city split assumes the jobs in a hex sit where its residents live. Jobs in industrial areas with few residents are placed by nearby residents, so a city's jobs figure is an estimate, not a count of jobs inside its boundary.
+2. *Davenport and Bunbury.* The Davenport industrial SA2 (4,295 jobs, 10 residents) lies inside the Bunbury Urban Centre. Its jobs were placed by residents, so on the hex map they sit partly in neighbouring Bunbury hexes. At city level this matters less, because those hexes' residents are almost all inside Bunbury, so the jobs still count towards Bunbury. It does mean Bunbury's figure depends on the resident-based placement.
+3. *Small localities* inherit the industry mix and jobs density of their SA2, as in milestone 2.
+4. *Residents from the hex data equal citizens* for every city, so the extra line is not shown. It would appear if the two methods ever diverged.
+5. *Census 2021 vintage*, with ABS random adjustments.

@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 2.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Gold and citizens are not built yet. Nothing in the repo is simulated or made up.
+> **Status: milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Gold is not built yet. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -123,6 +123,30 @@ Pick the **Jobs (Census 2021, estimated)** mode in the viewer, then hover a hex 
 
 In the viewer, tick **Cities and districts** to show city footprints, markers sized by tier and labels. Hover a city for its tier, population, dwellings, land-use districts and top industries. The data is in `site/data/cities.geojson`.
 
+## City detail panel (milestone 2b)
+
+Click a city's marker, label or outline to open its detail panel. It shows:
+
+- **Name and tier**, and whether it is an ABS urban centre or locality.
+- **Citizens**: the city's Census 2021 usual residents (Urban Centre/Locality, summed from Mesh Blocks). A second "residents from hex data" line appears only if the hex-based count differs by 1 or more. It does not differ for any of the 26 cities, because both counts come from the same Mesh Block residents.
+- **Jobs (estimated)**: the hex jobs layer shared out to the city.
+- **Jobs-to-residents ratio (estimated)**: jobs divided by residents.
+- **Dwellings**.
+- **Main land-use districts**: Commercial, Industrial, Education, Health, Parkland, with area and Mesh Block count.
+- **Top industries (estimated)**: the top three industry divisions.
+
+On a phone the panel sits at the bottom of the screen and the layer controls move out of the way while it is open. Close it with the × button or Escape.
+
+**How the per-city numbers are computed** (in `swciv/cities.py`, written to `site/data/cities.geojson`):
+
+Hexes are about 5 km across and many towns are smaller, so taking a plain area share of each hex would spread a town's people thinly. Instead, each hex's residents and jobs are shared out by **where the hex's residents live**. For each Mesh Block inside the city, its residents on each hex (from the milestone 1 apportionment) are divided by all residents of that hex, and that share is applied to the hex's residents and jobs.
+
+Because the city's residents are exactly the Mesh Blocks inside it, the residents figure from the hex data equals the citizens figure.
+
+Top 5 by citizens: Bunbury 75,179; Busselton 27,137; Margaret River 7,463; Collie 7,185; Dunsborough 7,162.
+Top 5 by estimated jobs: Bunbury about 31,900; Busselton about 10,200; Collie about 3,900; Margaret River about 3,100; Dunsborough about 3,100.
+The 26 cities together hold about 62,700 of the 76,360 estimated jobs on the grid. Jobs-to-residents ratios run from 0.25 (Capel, Peppermint Grove Beach) to 0.54 (Collie, Allanson).
+
 ## Run it
 
 Needs Python 3.10+ and nothing else.
@@ -145,7 +169,7 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 | 1b | Jobs by place of work (Working Population Profile, SA2) placed on hexes, jobs layer in the viewer | **Done (estimated within SA2)** |
 | 1c | Finer jobs: DZN place-of-work data (TableBuilder Pro) if it can be obtained; SA2 industry of employment by place of work is now cached and used for city districts | Next |
 | 2 | Towns as cities (ABS Urban Centres and Localities), size tiers, districts (land use and industry), cities layer and hover in the viewer | **Done** (industry specialisations estimated) |
-| 2b | City detail panel; citizens in Civ terms | Next after 1c |
+| 2b | City detail panel: citizens, estimated jobs, jobs-to-residents ratio, districts and top industries; works on a phone | **Done** |
 | 3 | Gold estimate, with method and caveats shown in the UI | |
 | 4 | Land layers: CAPAD parks, DBCA fire history, AEMO generators, mines | |
 | 5 | Wonders by published rules, plus lenses and advisors | |

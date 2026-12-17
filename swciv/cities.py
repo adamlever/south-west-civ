@@ -153,3 +153,52 @@ def build_cities(ucls, mbs, sa2s, cells, proj, spacing_km, min_grid_share: float
         "city_population_total": sum(c["population"] for c in cities),
     }
     return {"cities": cities, "stats": stats}
+
+
+def add_city_stats(cities_fc: dict, grid_fc: dict, mbs: list[dict], ucls: list[dict], cells, proj, spacing_km: float) -> None:
+    """Milestone 2b: per-city residents and jobs taken from the hex grid, written into each city's properties.
+
+    Hexes are about 5 km across and cities are often smaller, so a plain area share of a
+    hex would spread a town's residents thinly over the hex. Instead each hex's residents
+    and jobs are shared out in proportion to where the hex's residents live:
+
+      residents_hex  for each Mesh Block inside the city, its residents on each hex (Mesh
+                     Block apportioned to hexes by area, as in milestone 1), divided by all
+                     residents of that hex, times the hex's residents. Estimated only in that
+                     the Mesh Block apportionment is by area.
+      jobs_hex       the same resident shares applied to the hex's jobs. The hex jobs are
+                     themselves estimated (SA2 totals placed on hexes), so this is estimated.
+      jobs_per_resident  jobs_hex / residents_hex, or None if the city has no residents
+
+    `citizens` is the city's UCL population (Census 2021 usual residents, summed from Mesh Blocks).
+    """
+    from .census import overlap_shares
+
+    hex_props = {f["properties"]["id"]: f["properties"] for f in grid_fc["features"]}
+    members = assign_mesh_blocks(ucls, mbs, proj)
+    mb_shares = overlap_shares(mbs, cells, proj, spacing_km)
+
+    all_res: dict[str, float] = defaultdict(float)
+    for i, (shares, _) in enumerate(mb_shares):
+        for hid, v in shares.items():
+            all_res[hid] += mbs[i]["persons"] * v
+
+    for f in cities_fc["features"]:
+        p = f["properties"]
+        city_res: dict[str, float] = defaultdict(float)
+        for i in members.get(p["code"], []):
+            for hid, v in mb_shares[i][0].items():
+                city_res[hid] += mbs[i]["persons"] * v
+        res = jobs = 0.0
+        for hid, cp in city_res.items():
+            hp = hex_props.get(hid)
+            if hp is None or all_res[hid] <= 0:
+                continue
+            w = min(cp / all_res[hid], 1.0)
+            res += hp["pop"] * w
+            jobs += hp["jobs"] * w
+        p["citizens"] = p["population"]
+        p["residents_hex"] = round(res, 1)
+        p["jobs_hex"] = round(jobs, 1)
+        p["jobs_estimated"] = True
+        p["jobs_per_resident"] = round(jobs / res, 3) if res > 0 else None

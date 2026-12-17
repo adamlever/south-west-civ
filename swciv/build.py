@@ -21,7 +21,7 @@ import json
 import math
 
 from .census import apportion, apportion_jobs
-from .cities import build_cities
+from .cities import add_city_stats, build_cities
 from .config import ROOT, load_config
 from .hexgrid import SQRT3, Projection, build_grid
 
@@ -132,7 +132,7 @@ def build_cities_fc() -> dict:
         geom = c.pop("geometry")
         feats.append({"type": "Feature", "properties": c,
                       "geometry": {"type": "MultiPolygon", "coordinates": geom}})
-    return {
+    cf = {
         "type": "FeatureCollection",
         "metadata": {
             "region": cfg["name"],
@@ -144,6 +144,10 @@ def build_cities_fc() -> dict:
         },
         "features": feats,
     }
+    add_city_stats(cf, build(), mb_raw["mesh_blocks"], ucl_raw["ucls"], cells, proj, spacing)
+    cf["metadata"]["note"] += (" residents_hex and jobs_hex are the hex layers shared out by where each hex's residents live (Mesh Blocks inside the city); "
+                               "jobs_hex is estimated.")
+    return cf
 
 
 def main() -> None:
