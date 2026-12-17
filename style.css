@@ -37,3 +37,8 @@ body { font: 14px/1.4 system-ui, sans-serif; }
   #panel .sub, #panel .attr { display: none; }
   #panel label { margin: 1px 0; }
 }
+.infra-symbol { background: none; border: none; }
+.swatch.sym { border-radius: 50%; }
+.swatch.sym-square { border-radius: 0; }
+.swatch.sym-diamond { transform: rotate(45deg); border-radius: 0; }
+.swatch.sym-triangle { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
