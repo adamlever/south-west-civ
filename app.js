@@ -48,11 +48,25 @@ let layerMode = 'terrain';
 let HEX_KM2 = 21.65; // replaced from metadata once loaded
 let gridLayer, placeLayer, cityLayer;
 
+// Fire-exposure indicator: share of the hex within 2 km of the boundary of DBCA parks, reserves and
+// state forest. An indicator only, not a BAL rating.
+const EDGE_STOPS = [[0, '#f2f2f2', 'none'], [0.001, '#fee5d9', 'under 25%'], [0.25, '#fcae91', '25 to 49%'],
+  [0.5, '#fb6a4a', '50 to 74%'], [0.75, '#cb181d', '75 to 99%'], [0.9995, '#67000d', 'all of the hex']];
+
+function edgeColour(x) {
+  if (x === null || x === undefined) return TERRAIN.unknown;
+  let c = EDGE_STOPS[0][1];
+  for (const [limit, colour] of EDGE_STOPS) if (x >= limit) c = colour;
+  return c;
+}
+
 const style = (f) => ({
   weight: 0.6, color: '#fff', fillOpacity: 0.62,
   fillColor: layerMode === 'terrain' ? TERRAIN[f.properties.terrain]
     : layerMode === 'population' ? popColour(f.properties.pop)
     : layerMode === 'jobs' ? jobColour(f.properties.jobs)
+    : layerMode === 'edge'
+      ? (f.properties.terrain === 'sea' ? TERRAIN.sea : edgeColour(f.properties.edge_share))
     : (f.properties.terrain === 'sea' ? TERRAIN.sea : elevColour(f.properties.elev_m)),
 });
 
@@ -63,9 +77,13 @@ function legend() {
       ? POP_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' people'), c])
     : layerMode === 'jobs'
       ? JOB_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' jobs'), c])
+    : layerMode === 'edge'
+      ? [['sea', TERRAIN.sea], ...EDGE_STOPS.map(([, c, label]) => [label, c])]
       : [['sea', TERRAIN.sea], ...ELEV_STOPS.map(([m, c]) => [`${m}+ m`, c])];
+  const note = layerMode === 'edge'
+    ? '<div class="note">Share of each hex within 2 km of a park, reserve or state forest boundary (DBCA). An indicator only, not a BAL rating.</div>' : '';
   document.getElementById('legend').innerHTML = items
-    .map(([k, c]) => `<div><span class="swatch" style="background:${c}"></span>${k}</div>`).join('');
+    .map(([k, c]) => `<div><span class="swatch" style="background:${c}"></span>${k}</div>`).join('') + note;
 }
 
 fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
@@ -85,6 +103,7 @@ fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
         `${p.terrain}, mean land elevation ${p.elev_m} m, ${Math.round(p.land_frac * 100)}% land<br>` +
         `<b>Population ${fmt(p.pop)}</b> (${fmt(p.pop / HEX_KM2)} per km&sup2;), ${fmt(p.dwellings)} dwellings` +
         `<br><b>Jobs ${fmt(p.jobs)}</b> (estimated)` +
+        `<br>Park or forest: ${pct(p.park_share || 0)} of hex; within 2 km of a park or forest edge: ${pct(p.edge_share || 0)} <span class="note">(indicator, not a BAL rating)</span>` +
         `<br><span class="note">Census 2021. Population apportioned by area from Mesh Blocks; jobs are SA2 place-of-work totals placed by residents</span>`);
     },
   }).addTo(map);
@@ -178,6 +197,11 @@ function showCity(p) {
     `<dt>Jobs-to-residents ratio <span class="est">estimated</span></dt><dd>${ratio}</dd>` +
     `<dt>Dwellings</dt><dd>${fmt(p.dwellings)}</dd>` +
     `</dl>` +
+    (p.park_km2_within_2km === undefined ? '' :
+      `<h3>Parks and fire</h3><p>${km2(p.park_km2_within_city)} km&sup2; of DBCA parks, reserves and forest inside the city; ` +
+      `${km2(p.park_km2_within_2km)} km&sup2; within 2 km of it. ${pct(p.edge_share)} of the city lies within 2 km of a park or forest edge ` +
+      `<span class="note">(fire-exposure indicator, not a BAL rating)</span>. ` +
+      `<span class="note">Date of the last fire nearby is not shown: DBCA fire history is not publicly downloadable without a login.</span></p>`) +
     `<h3>Main land-use districts</h3>${lu}` +
     `<h3>Top industries <span class="est">estimated</span></h3>${ind}` +
     `<p class="note">Jobs are ABS place-of-work totals for SA2s, placed on hexes and shared out to the city by where residents live. ` +
@@ -190,3 +214,93 @@ function showCity(p) {
 function hideCity() { document.getElementById('city-detail').hidden = true; }
 document.getElementById('city-close').addEventListener('click', hideCity);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideCity(); });
+
+// Parks and prescribed burns (milestone 3). DBCA Legislated Lands and Waters (DBCA-011) and the
+// DBCA 3 Year Burn Options Program (DBCA-009, indicative). DBCA fire history is not shown: it needs a login.
+const PARK_COLOURS = {
+  'National Park': '#2e7d32',
+  'Conservation Park': '#66bb6a',
+  'Nature Reserve': '#9ccc65',
+  'State Forest': '#1b5e20',
+  'Timber Reserve': '#827717',
+  'Section 5(1)(g) Reserve': '#00897b',
+  'Section 5(1)(h) Reserve': '#4db6ac',
+  'Marine Park': '#29b6f6',
+  'Section 34A Freehold': '#a1887f',
+  'Section 131 Freehold': '#bcaaa4',
+};
+const parkColour = (cat) => PARK_COLOURS[cat] || '#888';
+const BURN_COLOURS = { '2026/27': '#e65100', '2027/28': '#fb8c00', '2028/29': '#ffd54f' };
+const burnColour = (y) => BURN_COLOURS[y] || '#999';
+const km2 = (x) => (x >= 10 ? fmt(x) : x.toFixed(1));
+
+function areaText(ha) {
+  return ha >= 100 ? `${fmt(ha / 100)} km²` : `${fmt(ha)} ha`;
+}
+
+map.createPane('parksPane').style.zIndex = 420;
+map.createPane('burnsPane').style.zIndex = 430;
+let parksLayer, burnsLayer, parksMeta, burnsMeta;
+
+function overlayLegend() {
+  let html = '';
+  if (parksLayer && map.hasLayer(parksLayer) && parksMeta) {
+    html += '<div><b>Parks and reserves</b></div>' + Object.keys(parksMeta.area_km2_by_category)
+      .map((c) => `<div><span class="swatch" style="background:${parkColour(c)}"></span>${c}</div>`).join('');
+  }
+  if (burnsLayer && map.hasLayer(burnsLayer) && burnsMeta) {
+    html += '<div><b>Planned prescribed burns</b> <span class="note">(indicative)</span></div>' +
+      Object.keys(burnsMeta.area_km2_by_year).sort()
+        .map((y) => `<div><span class="swatch" style="background:${burnColour(y)}"></span>${y}</div>`).join('') +
+      '<div class="note">DBCA burn options, not a record of past fires.</div>';
+  }
+  if ((parksLayer && map.hasLayer(parksLayer)) || (burnsLayer && map.hasLayer(burnsLayer))) {
+    html += '<div class="note">Tap a park or burn for details.</div>';
+  }
+  document.getElementById('overlay-legend').innerHTML = html;
+}
+
+function wireToggle(id, get) {
+  document.getElementById(id).addEventListener('change', (e) => {
+    const layer = get();
+    if (!layer) return;
+    e.target.checked ? layer.addTo(map) : map.removeLayer(layer);
+    overlayLegend();
+  });
+}
+wireToggle('parks', () => parksLayer);
+wireToggle('burns', () => burnsLayer);
+
+fetch('data/parks.geojson').then((r) => r.json()).then((fc) => {
+  parksMeta = fc.metadata;
+  parksLayer = L.geoJSON(fc, {
+    pane: 'parksPane',
+    style: (f) => ({ color: parkColour(f.properties.category), weight: 0.6, fillColor: parkColour(f.properties.category), fillOpacity: 0.55 }),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      const tenure = p.tenure && p.tenure !== p.category ? ` &middot; ${p.tenure}` : '';
+      const area = p.name
+        ? `Area ${km2(p.name_area_km2)} km²<span class="note"> (whole ${p.name} in the region)</span>`
+        : `Area ${areaText(p.area_ha)}<span class="note"> (this parcel)</span>`;
+      layer.bindTooltip(`<b>${p.name || 'Unnamed ' + p.category.toLowerCase()}</b><br>${p.category}${tenure}<br>` + area);
+      layer.on('click', function () { this.openTooltip(); });
+    },
+  });
+  if (document.getElementById('parks').checked) parksLayer.addTo(map);
+});
+
+fetch('data/burns.geojson').then((r) => r.json()).then((fc) => {
+  burnsMeta = fc.metadata;
+  burnsLayer = L.geoJSON(fc, {
+    pane: 'burnsPane',
+    style: (f) => ({ color: '#bf360c', weight: 1, dashArray: '3 2', fillColor: burnColour(f.properties.year), fillOpacity: 0.5 }),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindTooltip(`<b>Planned burn${p.burnid ? ' ' + p.burnid : ''}</b>${p.location ? ' &middot; ' + p.location : ''}<br>` +
+        `Planned year ${p.year}${p.status ? ', status ' + p.status.toLowerCase() : ''}<br>Area ${areaText(p.area_ha)}` +
+        `<br><span class="note">DBCA indicative burn program, ${p.region || ''} region</span>`);
+      layer.on('click', function () { this.openTooltip(); });
+    },
+  });
+  if (document.getElementById('burns').checked) burnsLayer.addTo(map);
+});
