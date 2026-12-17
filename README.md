@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Gold is not built yet. Nothing in the repo is simulated or made up.
+> **Status: milestone 4a (parks and prescribed burns).** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan for 2026/27 to 2028/29, are now map layers, with a simple fire-exposure indicator. DBCA fire history (past burns and bushfires) is not included because it cannot be downloaded without a login (see below). Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Gold is not built yet. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -21,8 +21,8 @@ Every hex tells a true story about the place it covers. Gold is the local econom
 | Districts | Land-use districts from ABS Mesh Block categories (Commercial, Industrial, Education, Health, Parkland), plus top industry specialisations from SA2 industry of employment by place of work (estimated) | **Done** (industry part estimated) |
 | Gold | Estimated local output from jobs x industry value-added. ABS publishes GDP by state only, so this is an estimate and will be labelled as one | Planned |
 | Production / power | AEMO generators and Geoscience Australia mines | Planned |
-| Culture / wonders | Parks (CAPAD), tourism visitors, heritage sites, chosen by published rules | Planned |
-| Hazards | DBCA fire history, BoM climate | Planned |
+| Culture / wonders | Parks (DBCA legislated lands and waters, done as a layer; CAPAD), tourism visitors, heritage sites, chosen by published rules | Planned |
+| Hazards | DBCA legislated lands and waters (parks and forest), DBCA indicative burn options program; DBCA fire history not available without a login; BoM climate | **Partly done** (parks, planned burns, fire-exposure indicator) |
 
 ## Data sources
 
@@ -43,7 +43,10 @@ Verified to exist at the time of writing. Check each licence before reuse.
 | Bureau of Meteorology | Climate data | [bom.gov.au/climate/data-services](https://www.bom.gov.au/climate/data-services/) |
 | AEMO | Generator locations (generation information, SWIS and NEM) | [aemo.com.au](https://www.aemo.com.au/) |
 | CAPAD (DCCEEW) | Protected areas and national parks | [dcceew.gov.au ... capad](https://www.dcceew.gov.au/environment/land/nrs/science/capad) |
-| DBCA Fire History (DBCA-060) | Historic fire footprints | [data.wa.gov.au dataset](https://catalogue.data.wa.gov.au/dataset/dbca-fire-history) |
+| **Used now:** DBCA Legislated Lands and Waters (DBCA-011), via the SLIP public ArcGIS service (CC BY-NC 4.0); GeoJSON resource last modified 6 October 2026; fetched 17 December 2026 | Parks, reserves, state forest and other DBCA tenure | [data.wa.gov.au dataset](https://catalogue.data.wa.gov.au/dataset/dbca-legislated-lands-and-waters) |
+| **Used now:** DBCA 3 Year Burn Options Program (DBCA-009), via the SLIP public ArcGIS service (CC BY-NC 4.0); catalogue metadata updated 16 December 2026; fetched 17 December 2026 | Indicative planned prescribed burns, 2026/27 to 2028/29 | [data.wa.gov.au](https://catalogue.data.wa.gov.au/) (DBCA-009) |
+| **Used now:** DBCA Burn Options Program (DBCA-007), via the SLIP public ArcGIS service (CC BY-NC 4.0); GeoJSON resource last modified 1 September 2026; fetched 17 December 2026 | Location name and status for the 2026/27 planned burns | [data.wa.gov.au](https://catalogue.data.wa.gov.au/) (DBCA-007) |
+| *Not used:* DBCA Fire History (DBCA-060) (CC BY 4.0; data last updated 18 July 2026) | Historic fire footprints. Listed as "Open - Login": the download needs a free account, and the catalogue says it has no API, so it was not downloaded | [data.wa.gov.au dataset](https://catalogue.data.wa.gov.au/dataset/dbca-fire-history) |
 | WA open data catalogue | Many WA government datasets | [catalogue.data.wa.gov.au](https://catalogue.data.wa.gov.au/) |
 | Landgate SLIP | WA spatial layers (cadastre, roads, etc.) | [landgate.wa.gov.au ... slip](https://www.landgate.wa.gov.au/location-data-and-services/programs-and-initiatives/slip/) |
 | Tourism WA research | Visitor data | [tourism.wa.gov.au research](https://www.tourism.wa.gov.au/Markets-and-research/Pages/Tourism-research.aspx) |
@@ -158,6 +161,40 @@ make serve    # open http://localhost:8000
 make fetch    # optional: refresh data/raw from the live APIs (slow; the census step downloads about 15 MB)
 ```
 
+## Parks and fire layers (milestone 4a)
+
+Built by `python -m swciv.parks` (or `make parks`), which `make build` also runs when shapely is installed. This step needs [shapely](https://shapely.readthedocs.io/); everything else stays standard library, and the outputs are committed so the site and tests do not need it.
+
+**Parks and reserves.** DBCA Legislated Lands and Waters (DBCA-011), clipped to the region box: 4,964 polygons. Toggle "Parks and reserves (DBCA)". Each tenure category has its own colour. Hover (or tap on a phone) shows the name, category, tenure and area. For a named park the area is the whole named park inside the region, added up over its parcels; for an unnamed parcel it is that parcel's area.
+
+| Category | Area in region (km²) |
+|---|---|
+| State Forest | 7,810 |
+| National Park | 4,836 |
+| Marine Park | 1,226 |
+| Nature Reserve | 763 |
+| Timber Reserve | 356 |
+| Section 5(1)(g) Reserve | 323 |
+| Conservation Park | 217 |
+| Section 34A Freehold | 136 |
+| Section 131 Freehold | 105 |
+| Section 5(1)(h) Reserve | 15 |
+| **Total** | **15,785** (14,559 excluding marine parks) |
+
+Largest named areas in the region: Ngari Capes Marine Park 1,225 km², D'Entrecasteaux National Park 1,206 km², Harris River State Forest 883 km², Muja State Forest 549 km², Wilga State Forest 540 km².
+
+**Planned prescribed burns.** DBCA 3 Year Burn Options Program (DBCA-009), 229 burn areas in the region, coloured by planned financial year: 2026/27 about 3,714 km², 2027/28 about 2,446 km², 2028/29 about 1,200 km². DBCA-007 adds the location name and status (for example "No Ignitions" or "Ignition Commenced") for 2026/27 burns. These are **indicative plans, not a record of fires**, and DBCA says plans can change. Most 2027/28 and 2028/29 areas have no burn id yet.
+
+**Fire history: not included.** DBCA Fire History (DBCA-060) would give past burns and bushfires, "years since last fire" colouring, areas burnt in the last 5 years, and the date of the last fire near each city. Its download needs a free SLIP login and it has no public API, so it was skipped rather than estimated. If someone downloads it with an account and adds it to `data/raw/`, it can be built later.
+
+**Fire-exposure indicator.** "Fire-exposure indicator" colour mode: for each hex, the share of its area within 2 km of the boundary of DBCA parks, reserves and state forest (marine parks and DBCA freehold excluded). Each hex also stores `park_share`, the share inside those areas. 855 of the 1,194 land hexes have at least half their area within 2 km of such an edge, and 322 are wholly within 2 km. Weighted by residents, about 60% of the region's population lives within 2 km of a park or forest edge. **This is an indicator only, not a bushfire attack level (BAL) rating**, and it does not consider vegetation type, slope or buildings.
+
+**City panel.** Each city shows the DBCA park, reserve and forest area inside it and within 2 km of it, and its edge share. For example Busselton: 3.3 km² inside, 54 km² within 2 km, 90% of the city within 2 km of an edge. The panel says the last fire date is not shown, because fire history is not available without a login.
+
+**Method.** Extracts were queried from the public SLIP ArcGIS services for a box slightly larger than the region and saved gzipped in `data/raw/`. Areas use the local projection in kilometres. Display geometries are simplified to about 50 m (0.0005°) and rounded to 4 decimal places: `parks.geojson` is about 2.1 MB (about 290 KB gzipped), `burns.geojson` about 1.0 MB (about 210 KB gzipped).
+
+**Caveats.** Tenure boundaries are legal boundaries, not vegetation maps: state forest includes areas that are not forest, and private bush is not included. The edge indicator counts the inside of large parks as near an edge only within 2 km of the boundary, so the middle of a big forest can score low. The DBCA datasets are CC BY-NC 4.0 (non-commercial); the site credits DBCA.
+
 The live site is served from the `gh-pages` branch (a copy of `site/`), republished after each push to `main`.
 
 ## Roadmap
@@ -171,10 +208,11 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 | 2 | Towns as cities (ABS Urban Centres and Localities), size tiers, districts (land use and industry), cities layer and hover in the viewer | **Done** (industry specialisations estimated) |
 | 2b | City detail panel: citizens, estimated jobs, jobs-to-residents ratio, districts and top industries; works on a phone | **Done** |
 | 3 | Gold estimate, with method and caveats shown in the UI | |
-| 4 | Land layers: CAPAD parks, DBCA fire history, AEMO generators, mines | |
+| 4a | Parks and reserves (DBCA legislated lands and waters), DBCA indicative prescribed-burn plan, fire-exposure indicator, parks line in the city panel | **Done**. DBCA fire history skipped: download needs a login |
+| 4b | Remaining land layers: DBCA fire history (if downloaded with an account), AEMO generators, mines | |
 | 5 | Wonders by published rules, plus lenses and advisors | |
 | 6 | Scale to all of WA (coarser hexes at low zoom), then Australia | |
 
 ## Licence and attribution
 
-Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
+Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.

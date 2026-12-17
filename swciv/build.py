@@ -160,6 +160,16 @@ def main() -> None:
     cf = build_cities_fc()
     CITIES_OUT.write_text(json.dumps(cf, separators=(",", ":")))
     print(f"Wrote {CITIES_OUT.relative_to(ROOT)}: {len(cf['features'])} cities, {CITIES_OUT.stat().st_size/1024:.0f} KB")
+    # Parks step adds parks.geojson, burns.geojson and park figures on the grid and cities.
+    # It needs shapely; without it, keep whatever park figures are already in the files.
+    try:
+        import shapely  # noqa: F401
+    except ImportError:
+        print("shapely not installed: parks and burn layers not rebuilt "
+              "(pip install shapely, then python -m swciv.parks)")
+    else:
+        from .parks import main as parks_main
+        parks_main()
 
 
 if __name__ == "__main__":

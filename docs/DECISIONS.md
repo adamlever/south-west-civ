@@ -99,3 +99,17 @@
 3. *Small localities* inherit the industry mix and jobs density of their SA2, as in milestone 2.
 4. *Residents from the hex data equal citizens* for every city, so the extra line is not shown. It would appear if the two methods ever diverged.
 5. *Census 2021 vintage*, with ABS random adjustments.
+
+## Parks and fire layers (milestone 4a), 2026-12-17
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-17 | Use DBCA Legislated Lands and Waters (DBCA-011) for the parks layer, from the public SLIP ArcGIS query service | The SLIP bulk download links redirect to a login page (403). The public ArcGIS services answer bounding-box queries as GeoJSON without a login. |
+| 2026-12-17 | Skip DBCA Fire History (DBCA-060) | Listed "Open - Login", and the catalogue says it has no API. Not publicly downloadable, so no past-fire layer, no "years since last fire", and no last-fire date in the city panel. Nothing was estimated in its place. |
+| 2026-12-17 | Show DBCA-009 (3 Year Burn Options Program) as the prescribed-burn layer, joined to DBCA-007 for location and status | DBCA-009 covers 2026/27, 2027/28 and 2028/29; its 2026/27 burns match DBCA-007 in the region. Labelled indicative everywhere. |
+| 2026-12-17 | Keep individual park polygons rather than merging by category | Merging would be smaller but loses names, and the hover needs the name. Simplified to about 50 m and rounded to 4 decimals; about 290 KB gzipped. |
+| 2026-12-17 | Hover area for a named park is the sum of its parcels inside the region | Parks are split into many parcels, and the parcel under the pointer can be a tiny sliver. |
+| 2026-12-17 | Cache the DBCA extracts gzipped in `data/raw/` | Uncompressed they are about 41 MB; gzipped about 8 MB. |
+| 2026-12-17 | `swciv.parks` uses shapely; `make build` runs it only if shapely is installed | Polygon union and buffers are impractical in plain Python. Outputs are committed, so tests and the site need no dependency. |
+| 2026-12-17 | Fire-exposure indicator = share of a hex or city within 2 km of the boundary of DBCA parks, reserves and state forest | "A few km" taken as 2 km. Marine parks and DBCA freehold are excluded because they are not the bush edges meant here. Labelled an indicator, not a BAL rating. |
+| 2026-12-17 | Parks and burns draw above the hexes and below the city markers | So they are visible and tappable, while city markers stay clickable. |
