@@ -170,6 +170,11 @@ def main() -> None:
     else:
         from .parks import main as parks_main
         parks_main()
+        from .firehistory import main as fire_main
+        fire_main()
+    # Generators and mines (standard library). Adds nearest sites to the cities.
+    from .energy_mines import main as energy_main
+    energy_main()
 
 
 if __name__ == "__main__":

@@ -113,3 +113,17 @@
 | 2026-12-17 | `swciv.parks` uses shapely; `make build` runs it only if shapely is installed | Polygon union and buffers are impractical in plain Python. Outputs are committed, so tests and the site need no dependency. |
 | 2026-12-17 | Fire-exposure indicator = share of a hex or city within 2 km of the boundary of DBCA parks, reserves and state forest | "A few km" taken as 2 km. Marine parks and DBCA freehold are excluded because they are not the bush edges meant here. Labelled an indicator, not a BAL rating. |
 | 2026-12-17 | Parks and burns draw above the hexes and below the city markers | So they are visible and tappable, while city markers stay clickable. |
+
+## Power, mines and past fires (milestone 4b), 2026-12-17
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-17 | Use the WARDA Energy Project Tracker (WARDA-009) for generators and batteries, through its public WFS | It lists operating batteries and gives MW, MWh, status and owner. Geoscience Australia's Major Power Stations layer has 9 sites in the region, no batteries, and older owners. GA is used only to fill Worsley's missing capacity (120 MW). |
+| 2026-12-17 | Show operating generators only | Proposed wind, solar and battery projects are not built yet. |
+| 2026-12-17 | Use MINEDEX (DMIRS-001) from the public SLIP service | CC BY 4.0, public, updated 16 December 2026. Operating sites only: mines, quarries and pits (construction materials), and processing plants. |
+| 2026-12-17 | DBCA-060 still needs a login: the download redirects to the SLIP sign-in page, and it is not in the public Environment service or WFS | Checked again this stage. |
+| 2026-12-17 | Use the national Bushfire Historical Extents version 5 (NBIC / Geoscience Australia, Digital Atlas of Australia, CC BY 4.0) for past fires | Public download with no login, and its WA records come from DBCA. Version 5 runs to June 2026 in the region; the older public feature services stop in 2023 or 2025. Landgate's NOAA Fire History Mapping is "Fees Apply" with no download. |
+| 2026-12-17 | Cache the fire extract simplified to about 20 m, gzipped (about 9 MB) | The full-resolution regional extract was about 41 MB gzipped. |
+| 2026-12-17 | Show fires from 2016 on, coloured by years since the last fire, counted to 2026 | About the last 10 years. Later fires are drawn over earlier ones. |
+| 2026-12-17 | "Last 5 years" means fires from 1 July 2021 to the latest record, 5 June 2026 | Five fire seasons. |
+| 2026-12-17 | City panel: last recorded fire within 5 km of the city boundary | "Near" taken as 5 km. |

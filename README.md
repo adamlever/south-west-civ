@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 4a (parks and prescribed burns).** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan for 2026/27 to 2028/29, are now map layers, with a simple fire-exposure indicator. DBCA fire history (past burns and bushfires) is not included because it cannot be downloaded without a login (see below). Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Gold is not built yet. Nothing in the repo is simulated or made up.
+> **Status: milestone 4b (power, mines and past fires).** Operating power stations and batteries, operating mines, quarries and processing plants, and past fires coloured by years since the last fire are now map layers. DBCA's own Fire History download (DBCA-060) still needs a login, so the past-fires layer uses the national Bushfire Historical Extents instead, whose WA records come from DBCA (see below). Earlier: **milestone 4a.** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan, with a fire-exposure indicator. Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Gold is not built yet. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -20,9 +20,9 @@ Every hex tells a true story about the place it covers. Gold is the local econom
 | Citizens | Same jobs data, shown in Civ terms | Planned |
 | Districts | Land-use districts from ABS Mesh Block categories (Commercial, Industrial, Education, Health, Parkland), plus top industry specialisations from SA2 industry of employment by place of work (estimated) | **Done** (industry part estimated) |
 | Gold | Estimated local output from jobs x industry value-added. ABS publishes GDP by state only, so this is an estimate and will be labelled as one | Planned |
-| Production / power | AEMO generators and Geoscience Australia mines | Planned |
+| Production / power | Operating generators and batteries (WARDA Energy Project Tracker, capacity gaps filled from Geoscience Australia); operating mines, quarries and processing plants (MINEDEX) | **Done** |
 | Culture / wonders | Parks (DBCA legislated lands and waters, done as a layer; CAPAD), tourism visitors, heritage sites, chosen by published rules | Planned |
-| Hazards | DBCA legislated lands and waters (parks and forest), DBCA indicative burn options program; DBCA fire history not available without a login; BoM climate | **Partly done** (parks, planned burns, fire-exposure indicator) |
+| Hazards | DBCA legislated lands and waters (parks and forest), DBCA indicative burn options program, past fires from the national Bushfire Historical Extents (WA records from DBCA); BoM climate | **Done** (parks, planned burns, fire-exposure indicator, past fires) |
 
 ## Data sources
 
@@ -46,6 +46,10 @@ Verified to exist at the time of writing. Check each licence before reuse.
 | **Used now:** DBCA Legislated Lands and Waters (DBCA-011), via the SLIP public ArcGIS service (CC BY-NC 4.0); GeoJSON resource last modified 6 October 2026; fetched 17 December 2026 | Parks, reserves, state forest and other DBCA tenure | [data.wa.gov.au dataset](https://catalogue.data.wa.gov.au/dataset/dbca-legislated-lands-and-waters) |
 | **Used now:** DBCA 3 Year Burn Options Program (DBCA-009), via the SLIP public ArcGIS service (CC BY-NC 4.0); catalogue metadata updated 16 December 2026; fetched 17 December 2026 | Indicative planned prescribed burns, 2026/27 to 2028/29 | [data.wa.gov.au](https://catalogue.data.wa.gov.au/) (DBCA-009) |
 | **Used now:** DBCA Burn Options Program (DBCA-007), via the SLIP public ArcGIS service (CC BY-NC 4.0); GeoJSON resource last modified 1 September 2026; fetched 17 December 2026 | Location name and status for the 2026/27 planned burns | [data.wa.gov.au](https://catalogue.data.wa.gov.au/) (DBCA-007) |
+| **Used now:** WARDA Energy Project Tracker, Energy Project Points (WARDA-009), via its public WFS (CC BY-NC 4.0); GeoPackage resource last modified 28 October 2026; fetched 17 December 2026 | Operating power stations and batteries | [data.wa.gov.au](https://catalogue.data.wa.gov.au/dataset/energy-project-tracker-warda) |
+| **Used now:** Geoscience Australia Electricity Infrastructure, Major Power Stations (CC BY 4.0); published 19 June 2026; fetched 17 December 2026 | Capacity of Worsley Power Station, which WARDA leaves blank | [GA Electricity Infrastructure](https://services.ga.gov.au/gis/rest/services/Electricity_Infrastructure/MapServer/1) |
+| **Used now:** MINEDEX (DMIRS-001), via the SLIP public ArcGIS service (CC BY 4.0); extract date 16 December 2026; fetched 17 December 2026 | Operating mines, quarries and processing plants | [data.wa.gov.au](https://catalogue.data.wa.gov.au/dataset/minedex-dmirs-001) |
+| **Used now:** National Bushfire Intelligence Capability / Geoscience Australia, Bushfire Historical Extents version 5, Digital Atlas of Australia (CC BY 4.0); version modified 4 December 2026; latest WA record in the region 5 June 2026; downloaded 17 December 2026. WA records supplied by DBCA | Past fires | [Digital Atlas of Australia](https://digitalatlas.hub.arcgis.com/) |
 | *Not used:* DBCA Fire History (DBCA-060) (CC BY 4.0; data last updated 18 July 2026) | Historic fire footprints. Listed as "Open - Login": the download needs a free account, and the catalogue says it has no API, so it was not downloaded | [data.wa.gov.au dataset](https://catalogue.data.wa.gov.au/dataset/dbca-fire-history) |
 | WA open data catalogue | Many WA government datasets | [catalogue.data.wa.gov.au](https://catalogue.data.wa.gov.au/) |
 | Landgate SLIP | WA spatial layers (cadastre, roads, etc.) | [landgate.wa.gov.au ... slip](https://www.landgate.wa.gov.au/location-data-and-services/programs-and-initiatives/slip/) |
@@ -185,7 +189,7 @@ Largest named areas in the region: Ngari Capes Marine Park 1,225 km², D'Entreca
 
 **Planned prescribed burns.** DBCA 3 Year Burn Options Program (DBCA-009), 229 burn areas in the region, coloured by planned financial year: 2026/27 about 3,714 km², 2027/28 about 2,446 km², 2028/29 about 1,200 km². DBCA-007 adds the location name and status (for example "No Ignitions" or "Ignition Commenced") for 2026/27 burns. These are **indicative plans, not a record of fires**, and DBCA says plans can change. Most 2027/28 and 2028/29 areas have no burn id yet.
 
-**Fire history: not included.** DBCA Fire History (DBCA-060) would give past burns and bushfires, "years since last fire" colouring, areas burnt in the last 5 years, and the date of the last fire near each city. Its download needs a free SLIP login and it has no public API, so it was skipped rather than estimated. If someone downloads it with an account and adds it to `data/raw/`, it can be built later.
+**Fire history.** DBCA Fire History (DBCA-060) still needs a free SLIP login and has no public API. Milestone 4b uses the national Bushfire Historical Extents instead (see below).
 
 **Fire-exposure indicator.** "Fire-exposure indicator" colour mode: for each hex, the share of its area within 2 km of the boundary of DBCA parks, reserves and state forest (marine parks and DBCA freehold excluded). Each hex also stores `park_share`, the share inside those areas. 855 of the 1,194 land hexes have at least half their area within 2 km of such an edge, and 322 are wholly within 2 km. Weighted by residents, about 60% of the region's population lives within 2 km of a park or forest edge. **This is an indicator only, not a bushfire attack level (BAL) rating**, and it does not consider vegetation type, slope or buildings.
 
@@ -194,6 +198,48 @@ Largest named areas in the region: Ngari Capes Marine Park 1,225 km², D'Entreca
 **Method.** Extracts were queried from the public SLIP ArcGIS services for a box slightly larger than the region and saved gzipped in `data/raw/`. Areas use the local projection in kilometres. Display geometries are simplified to about 50 m (0.0005°) and rounded to 4 decimal places: `parks.geojson` is about 2.1 MB (about 290 KB gzipped), `burns.geojson` about 1.0 MB (about 210 KB gzipped).
 
 **Caveats.** Tenure boundaries are legal boundaries, not vegetation maps: state forest includes areas that are not forest, and private bush is not included. The edge indicator counts the inside of large parks as near an edge only within 2 km of the boundary, so the middle of a big forest can score low. The DBCA datasets are CC BY-NC 4.0 (non-commercial); the site credits DBCA.
+
+## Power, mines and past fires (milestone 4b)
+
+`python -m swciv.energy_mines` builds the generator and mine layers (standard library). `python -m swciv.firehistory` builds the past-fires layer (needs shapely, takes about 12 minutes). `make build` runs both after the parks step.
+
+**Power stations and batteries.** WARDA Energy Project Tracker (WARDA-009), operating projects only: 11 sites. Toggle "Power stations and batteries". Symbols: squares for coal, gas and diesel, diamonds for batteries, sized by MW. Hover or tap shows name, type, capacity in MW (and MWh for batteries), status and owner. There are no operating wind or solar farms in the region in this dataset; the wind and solar projects listed are proposals and are not shown.
+
+| Site | Type | MW | Owner (as given) |
+|---|---|---|---|
+| Muja Coal Power Station (Units 6, 7, 8) | Coal | 654 | Synergy |
+| Collie BESS - Synergy | Battery | 500 (2,400 MWh) | Synergy |
+| Bluewaters Coal Power Station | Coal | 466 | Kansai Electric Power Company, Sumitomo Corporation |
+| Collie BESS - Neoen - Stage 2 | Battery | 341 (1,363 MWh) | Neoen (spelt "Neon" in the source) |
+| Collie Coal Power Station | Coal | 340 | Synergy |
+| Kemerton Power Station | Gas | 310 | RATCH - Australia |
+| Collie BESS - Neoen - Stage 1 | Battery | 219 (877 MWh) | Neoen (spelt "Neon" in the source) |
+| Worsley Cogeneration Power Station | Gas | 160 | Worsley Alumina Pty Ltd |
+| Worsley Power Station | Coal | 120 (from Geoscience Australia) | BHP/South 32 |
+| Picton Power Station | Diesel | 9.9 | Tesla Corporation |
+| Kemerton Peaking Power Station | Diesel | 9.9 | Tesla Corporation |
+
+Muja is listed as "Operational - Asset To Be Retired".
+
+**Mines, quarries and processing plants.** MINEDEX (DMIRS-001), operating sites only: 179 sites. Toggle "Mines, quarries and processing plants". Triangles are mines (17), small circles are quarries and pits for construction materials (133), squares are processing plants (29). Hover or tap shows name, kind, commodity, status and project. The 17 operating mines: 5 coal (Collie), 4 lithium-tantalum-tin (Greenbushes), 3 mineral sands, 3 agricultural lime or limesand, 1 bauxite (Willowdale) and 1 silica sand. The quarries are mostly gravel (42) and sand (40), plus limestone, aggregate and similar. MINEDEX has no operator field, so the project name is shown instead.
+
+**Past fires.** National Bushfire Historical Extents version 5 (CC BY 4.0), WA records supplied by DBCA. Toggle "Past fires, by years since last fire". The region is split into patches by the year of the most recent recorded fire, with later fires drawn over earlier ones, for fires from 2016 on. Darker red means burnt more recently. Hover or tap shows the year of the last fire, years before 2026, the previous recorded fire year, and the patch area.
+
+- About **8,016 km²** had its latest recorded fire in 2016 to 2026.
+- About **3,730 km²** burnt at least once from 1 July 2021 to 5 June 2026 (the last 5 years of records).
+- About **18,370 km²** has a recorded fire at some time since the records began (from 1937), out of a region box of about 38,747 km² that includes sea.
+- Area burnt by fire season (July to June), counting overlapping fires once: 2015/16 942 km², 2016/17 1,092 km², 2017/18 896 km², 2018/19 1,022 km², 2019/20 577 km², 2020/21 797 km², 2021/22 1,069 km², 2022/23 654 km², 2023/24 517 km², 2024/25 928 km², 2025/26 600 km² (season not finished in the data).
+
+**City panel.** Adds the last recorded fire within 5 km of the city (date and type), and the nearest operating power station or battery and mine, quarry or processing plant, with distance from the city boundary. For example Busselton: last recorded fire within 5 km on 25 March 2026 (bushfire); nearest power station Picton (diesel, 9.9 MW), 41.2 km; nearest quarry 0.3 km.
+
+**Caveats.**
+1. The national dataset includes many small recorded incidents (for example small bushfires near towns, bonfires and campfires), so "last fire near a city" is often a small incident, not a large bushfire.
+2. Records run to 5 June 2026. Fires after that are not included. Years since the last fire are counted to 2026.
+3. Like DBCA-060, the WA records are mainly fires on or near DBCA-managed land and fires recorded by the agencies; they are not a complete map of every fire on private land.
+4. Generator details come from WARDA, which compiles public reports. Capacities can differ from other lists: Geoscience Australia lists Muja D at 454 MW and Collie (Bluewaters) at 416 MW, while WARDA lists 654 MW for Muja units 6 to 8 and 466 MW for Bluewaters.
+5. MINEDEX sites are points, not mine boundaries. Quarry names often include lot numbers and landholder names as recorded.
+6. The past-fires file is about 7.4 MB (about 1.3 MB compressed), the largest layer. It loads only when switched on. Patches smaller than 0.01 km² are dropped.
+7. WARDA is CC BY-NC 4.0 (non-commercial).
 
 The live site is served from the `gh-pages` branch (a copy of `site/`), republished after each push to `main`.
 
@@ -209,10 +255,10 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 | 2b | City detail panel: citizens, estimated jobs, jobs-to-residents ratio, districts and top industries; works on a phone | **Done** |
 | 3 | Gold estimate, with method and caveats shown in the UI | |
 | 4a | Parks and reserves (DBCA legislated lands and waters), DBCA indicative prescribed-burn plan, fire-exposure indicator, parks line in the city panel | **Done**. DBCA fire history skipped: download needs a login |
-| 4b | Remaining land layers: DBCA fire history (if downloaded with an account), AEMO generators, mines | |
+| 4b | Power stations and batteries, mines, quarries and processing plants, past fires by years since last fire, nearest sites and last fire in the city panel | **Done**. DBCA-060 itself still needs a login; national Bushfire Historical Extents used instead |
 | 5 | Wonders by published rules, plus lenses and advisors | |
 | 6 | Scale to all of WA (coarser hexes at low zoom), then Australia | |
 
 ## Licence and attribution
 
-Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
+Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Generators: WARDA Energy Project Tracker (CC BY-NC 4.0) and Geoscience Australia (CC BY 4.0). Mines: MINEDEX, © Department of Energy, Mines, Industry Regulation and Safety (CC BY 4.0). Past fires: National Bushfire Intelligence Capability / Geoscience Australia, Bushfire Historical Extents (CC BY 4.0), WA records from DBCA. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.

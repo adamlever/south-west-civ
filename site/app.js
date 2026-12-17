@@ -29,6 +29,8 @@ function jobColour(jobs) {
   return c;
 }
 
+const fmtDate = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${dd} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}`; };
+const distText = (km) => (km < 0.05 ? 'inside the city' : `${km.toFixed(1)} km from the city boundary`);
 const fmt = (n) => Math.round(n).toLocaleString('en-AU');
 
 function elevColour(e) {
@@ -201,7 +203,18 @@ function showCity(p) {
       `<h3>Parks and fire</h3><p>${km2(p.park_km2_within_city)} km&sup2; of DBCA parks, reserves and forest inside the city; ` +
       `${km2(p.park_km2_within_2km)} km&sup2; within 2 km of it. ${pct(p.edge_share)} of the city lies within 2 km of a park or forest edge ` +
       `<span class="note">(fire-exposure indicator, not a BAL rating)</span>. ` +
-      `<span class="note">Date of the last fire nearby is not shown: DBCA fire history is not publicly downloadable without a login.</span></p>`) +
+      (p.last_fire_nearby ? `Last recorded fire within 5 km: ${fmtDate(p.last_fire_nearby.date)}` +
+        (p.last_fire_nearby.type ? ` (${p.last_fire_nearby.type.toLowerCase()})` : '') +
+        (p.last_fire_inside_city && p.last_fire_inside_city !== p.last_fire_nearby.date ? `; inside the city itself: ${fmtDate(p.last_fire_inside_city)}` : '') +
+        '. ' : (p.last_fire_nearby === null ? 'No recorded fire within 5 km. ' : '')) +
+      `</p>`) +
+    ((p.nearest_generator || p.nearest_mine) ?
+      `<h3>Power and mining nearby</h3><p>` +
+      (p.nearest_generator ? `Nearest operating power station or battery: ${p.nearest_generator.name} (${p.nearest_generator.type.toLowerCase()}` +
+        (p.nearest_generator.capacity_mw ? `, ${p.nearest_generator.capacity_mw} MW` : '') + `), ${distText(p.nearest_generator.km)}. ` : '') +
+      (p.nearest_mine ? `Nearest operating mine, quarry or processing plant: ${p.nearest_mine.name} (${p.nearest_mine.kind.toLowerCase()}` +
+        (p.nearest_mine.commodity ? `, ${p.nearest_mine.commodity}` : '') + `), ${distText(p.nearest_mine.km)}.` : '') +
+      `</p>` : '') +
     `<h3>Main land-use districts</h3>${lu}` +
     `<h3>Top industries <span class="est">estimated</span></h3>${ind}` +
     `<p class="note">Jobs are ABS place-of-work totals for SA2s, placed on hexes and shared out to the city by where residents live. ` +
@@ -303,4 +316,113 @@ fetch('data/burns.geojson').then((r) => r.json()).then((fc) => {
     },
   });
   if (document.getElementById('burns').checked) burnsLayer.addTo(map);
+});
+
+// Milestone 4b: past fires, power stations and batteries, mines and quarries.
+map.createPane('firePane').style.zIndex = 410;
+map.createPane('infraPane').style.zIndex = 620;
+let fireLayer, fireMeta, genLayer, genMeta, mineLayer, mineMeta;
+
+// Years since the last fire, counted to the latest year in the data.
+const FIRE_CLASSES = [[0, '#7f0000', 'this year or last'], [2, '#d7301f', '2 to 3 years'], [4, '#fc8d59', '4 to 5 years'],
+  [6, '#fdcc8a', '6 to 8 years'], [9, '#fef0d9', '9 to 10 years']];
+function fireColour(years) {
+  let c = FIRE_CLASSES[0][1];
+  for (const [limit, colour] of FIRE_CLASSES) if (years >= limit) c = colour;
+  return c;
+}
+const GEN_STYLE = {
+  Coal: { color: '#212121', shape: 'square' }, Gas: { color: '#1565c0', shape: 'square' },
+  Diesel: { color: '#6d4c41', shape: 'square' }, Battery: { color: '#8e24aa', shape: 'diamond' },
+  Solar: { color: '#f9a825', shape: 'circle' }, Wind: { color: '#00838f', shape: 'triangle' },
+};
+const MINE_STYLE = {
+  Mine: { color: '#b71c1c', shape: 'triangle' }, 'Quarry or pit': { color: '#8d6e63', shape: 'circle' },
+  'Processing plant': { color: '#37474f', shape: 'square' },
+};
+function symbol(style, size) {
+  const c = style ? style.color : '#777';
+  const s = (style && style.shape) || 'circle';
+  let inner;
+  if (s === 'square') inner = `<rect x="2" y="2" width="${size - 4}" height="${size - 4}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  else if (s === 'diamond') inner = `<polygon points="${size / 2},1 ${size - 1},${size / 2} ${size / 2},${size - 1} 1,${size / 2}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  else if (s === 'triangle') inner = `<polygon points="${size / 2},1 ${size - 1},${size - 2} 1,${size - 2}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  else inner = `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 2}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  return L.divIcon({ className: 'infra-symbol', html: `<svg width="${size}" height="${size}">${inner}</svg>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+}
+function legendSwatch(style) {
+  const c = style.color;
+  return `<span class="swatch sym sym-${style.shape}" style="background:${c}"></span>`;
+}
+
+const overlayLegendBase = overlayLegend;
+overlayLegend = function () {
+  overlayLegendBase();
+  let html = '';
+  if (fireLayer && map.hasLayer(fireLayer) && fireMeta) {
+    html += `<div><b>Past fires</b> <span class="note">years since last fire, to ${fireMeta.reference_year}</span></div>` +
+      FIRE_CLASSES.map(([, c, label]) => `<div><span class="swatch" style="background:${c}"></span>${label}</div>`).join('') +
+      `<div class="note">Shows areas whose latest recorded fire was ${fireMeta.first_year_shown} or later. Earlier fires are not drawn.</div>`;
+  }
+  if (genLayer && map.hasLayer(genLayer) && genMeta) {
+    html += '<div><b>Power stations and batteries</b></div>' + Object.keys(genMeta.count_by_type)
+      .map((t) => `<div>${legendSwatch(GEN_STYLE[t] || { color: '#777', shape: 'circle' })}${t}</div>`).join('');
+  }
+  if (mineLayer && map.hasLayer(mineLayer) && mineMeta) {
+    html += '<div><b>Mines, quarries and processing plants</b> <span class="note">(operating)</span></div>' +
+      Object.keys(mineMeta.count_by_kind)
+        .map((k) => `<div>${legendSwatch(MINE_STYLE[k] || { color: '#777', shape: 'circle' })}${k} (${mineMeta.count_by_kind[k]})</div>`).join('');
+  }
+  if (html) document.getElementById('overlay-legend').innerHTML += html;
+};
+wireToggle('firehist', () => fireLayer);
+wireToggle('generators', () => genLayer);
+wireToggle('mines', () => mineLayer);
+
+fetch('data/fire_history.geojson').then((r) => r.json()).then((fc) => {
+  fireMeta = fc.metadata;
+  fireLayer = L.geoJSON(fc, {
+    pane: 'firePane',
+    style: (f) => ({ stroke: false, fillColor: fireColour(f.properties.years_since), fillOpacity: 0.6 }),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindTooltip(`<b>Last fire ${p.last_year}</b> (${p.years_since} year${p.years_since === 1 ? '' : 's'} before ${fireMeta.reference_year})<br>` +
+        (p.previous_year ? `Previous recorded fire: ${p.previous_year}<br>` : 'No earlier recorded fire<br>') +
+        `Area of this patch ${km2(p.area_km2)} km²`);
+      layer.on('click', function () { this.openTooltip(); });
+    },
+  });
+  if (document.getElementById('firehist').checked) fireLayer.addTo(map);
+  overlayLegend();
+});
+
+fetch('data/generators.geojson').then((r) => r.json()).then((fc) => {
+  genMeta = fc.metadata;
+  genLayer = L.layerGroup(fc.features.map((f) => {
+    const p = f.properties;
+    const size = 10 + 10 * Math.sqrt((p.capacity_mw || 10) / 654);
+    const m = L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pane: 'infraPane', icon: symbol(GEN_STYLE[p.type], Math.round(size)) });
+    m.bindTooltip(`<b>${p.name}</b><br>${p.type}${p.type === 'Battery' ? ' (battery)' : ' power station'}<br>` +
+      (p.capacity_mw !== null ? `Capacity ${p.capacity_mw} MW${p.capacity_note ? ' <span class="note">(' + p.capacity_note + ')</span>' : ''}` : 'Capacity not given') +
+      (p.storage_mwh ? `, storage ${fmt(p.storage_mwh)} MWh` : '') +
+      `<br>Status: ${p.status.toLowerCase()}${p.operator ? '<br>Owner: ' + p.operator : ''}`);
+    m.on('click', function () { this.openTooltip(); });
+    return m;
+  }));
+  if (document.getElementById('generators').checked) genLayer.addTo(map);
+  overlayLegend();
+});
+
+fetch('data/mines.geojson').then((r) => r.json()).then((fc) => {
+  mineMeta = fc.metadata;
+  mineLayer = L.layerGroup(fc.features.map((f) => {
+    const p = f.properties;
+    const m = L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pane: 'infraPane', icon: symbol(MINE_STYLE[p.kind], p.kind === 'Quarry or pit' ? 9 : 13) });
+    m.bindTooltip(`<b>${p.name}</b><br>${p.kind}${p.commodity ? ' &middot; ' + p.commodity : ''}<br>Status: ${p.status.toLowerCase()}` +
+      (p.project ? `<br>Project: ${p.project}` : ''));
+    m.on('click', function () { this.openTooltip(); });
+    return m;
+  }));
+  if (document.getElementById('mines').checked) mineLayer.addTo(map);
+  overlayLegend();
 });
