@@ -31,6 +31,18 @@ function jobColour(jobs) {
 
 const fmtDate = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${dd} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}`; };
 const distText = (km) => (km < 0.05 ? 'inside the city' : `${km.toFixed(1)} km from the city boundary`);
+// Gold (milestone 3): estimated yearly output per hex, AUD million, 2020-21 prices.
+const GOLD_STOPS = [[0, '#f2f2f2', 'none'], [0.01, '#fff7bc', 'under 10'], [10, '#fee391', '10 to 49'],
+  [50, '#fec44f', '50 to 199'], [200, '#fe9929', '200 to 499'], [500, '#cc4c02', '500 to 999'], [1000, '#662506', '1,000+']];
+function goldColour(g) {
+  if (g === null || g === undefined) return TERRAIN.unknown;
+  if (g < 0.01) return GOLD_STOPS[0][1];
+  let c = GOLD_STOPS[1][1];
+  for (const [limit, colour] of GOLD_STOPS.slice(1)) if (g >= limit) c = colour;
+  return c;
+}
+const goldText = (m) => (m >= 1000 ? `$${(m / 1000).toFixed(2)} billion` : `$${Math.round(m)} million`);
+
 const fmt = (n) => Math.round(n).toLocaleString('en-AU');
 
 function elevColour(e) {
@@ -67,6 +79,8 @@ const style = (f) => ({
   fillColor: layerMode === 'terrain' ? TERRAIN[f.properties.terrain]
     : layerMode === 'population' ? popColour(f.properties.pop)
     : layerMode === 'jobs' ? jobColour(f.properties.jobs)
+    : layerMode === 'gold'
+      ? (f.properties.terrain === 'sea' && !f.properties.gold_musd ? TERRAIN.sea : goldColour(f.properties.gold_musd))
     : layerMode === 'edge'
       ? (f.properties.terrain === 'sea' ? TERRAIN.sea : edgeColour(f.properties.edge_share))
     : (f.properties.terrain === 'sea' ? TERRAIN.sea : elevColour(f.properties.elev_m)),
@@ -79,13 +93,17 @@ function legend() {
       ? POP_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' people'), c])
     : layerMode === 'jobs'
       ? JOB_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' jobs'), c])
+    : layerMode === 'gold'
+      ? GOLD_STOPS.map(([, c, label]) => [label + (label === 'none' ? '' : ' $m a year'), c])
     : layerMode === 'edge'
       ? [['sea', TERRAIN.sea], ...EDGE_STOPS.map(([, c, label]) => [label, c])]
       : [['sea', TERRAIN.sea], ...ELEV_STOPS.map(([m, c]) => [`${m}+ m`, c])];
+  const goldNote = layerMode === 'gold'
+    ? '<div class="note">Estimated yearly output, 2020-21 prices: jobs by industry x national output per worker. An estimate, not a measured figure.</div>' : '';
   const note = layerMode === 'edge'
     ? '<div class="note">Share of each hex within 2 km of a park, reserve or state forest boundary (DBCA). An indicator only, not a BAL rating.</div>' : '';
   document.getElementById('legend').innerHTML = items
-    .map(([k, c]) => `<div><span class="swatch" style="background:${c}"></span>${k}</div>`).join('') + note;
+    .map(([k, c]) => `<div><span class="swatch" style="background:${c}"></span>${k}</div>`).join('') + note + goldNote;
 }
 
 fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
@@ -105,6 +123,7 @@ fetch('data/grid.geojson').then((r) => r.json()).then((fc) => {
         `${p.terrain}, mean land elevation ${p.elev_m} m, ${Math.round(p.land_frac * 100)}% land<br>` +
         `<b>Population ${fmt(p.pop)}</b> (${fmt(p.pop / HEX_KM2)} per km&sup2;), ${fmt(p.dwellings)} dwellings` +
         `<br><b>Jobs ${fmt(p.jobs)}</b> (estimated)` +
+        `<br><b>Gold ${goldText(p.gold_musd || 0)}</b> a year <span class="note">(estimated output)</span>` +
         `<br>Park or forest: ${pct(p.park_share || 0)} of hex; within 2 km of a park or forest edge: ${pct(p.edge_share || 0)} <span class="note">(indicator, not a BAL rating)</span>` +
         `<br><span class="note">Census 2021. Population apportioned by area from Mesh Blocks; jobs are SA2 place-of-work totals placed by residents</span>`);
     },
@@ -197,6 +216,8 @@ function showCity(p) {
     (differs ? `<dt>Residents from hex data</dt><dd>${fmt(p.residents_hex)}</dd>` : '') +
     `<dt>Jobs <span class="est">estimated</span></dt><dd>${fmt(p.jobs_hex)}</dd>` +
     `<dt>Jobs-to-residents ratio <span class="est">estimated</span></dt><dd>${ratio}</dd>` +
+    (p.gold_musd === undefined ? '' : `<dt>Gold <span class="est">estimated</span></dt><dd>${goldText(p.gold_musd)} a year` +
+      (p.gold_per_job ? ` <span class="note">(about $${fmt(p.gold_per_job)} per job)</span>` : '') + '</dd>') +
     `<dt>Dwellings</dt><dd>${fmt(p.dwellings)}</dd>` +
     `</dl>` +
     (p.park_km2_within_2km === undefined ? '' :
