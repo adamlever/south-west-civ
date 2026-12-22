@@ -160,6 +160,9 @@ def main() -> None:
     cf = build_cities_fc()
     CITIES_OUT.write_text(json.dumps(cf, separators=(",", ":")))
     print(f"Wrote {CITIES_OUT.relative_to(ROOT)}: {len(cf['features'])} cities, {CITIES_OUT.stat().st_size/1024:.0f} KB")
+    # Gold estimate (milestone 3), standard library.
+    from .gold import main as gold_main
+    gold_main()
     # Parks step adds parks.geojson, burns.geojson and park figures on the grid and cities.
     # It needs shapely; without it, keep whatever park figures are already in the files.
     try:

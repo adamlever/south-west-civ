@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 4b (power, mines and past fires).** Operating power stations and batteries, operating mines, quarries and processing plants, and past fires coloured by years since the last fire are now map layers. DBCA's own Fire History download (DBCA-060) still needs a login, so the past-fires layer uses the national Bushfire Historical Extents instead, whose WA records come from DBCA (see below). Earlier: **milestone 4a.** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan, with a fire-exposure indicator. Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Gold is not built yet. Nothing in the repo is simulated or made up.
+> **Status: milestone 3 (gold estimate).** Each hex and city now has an **estimated** yearly output ("gold"), shown as a Gold colour mode, in hex hover and in the city panel, with the method and caveats in the legend and below. Earlier: **milestone 4b (power, mines and past fires).** Operating power stations and batteries, operating mines, quarries and processing plants, and past fires coloured by years since the last fire are now map layers. DBCA's own Fire History download (DBCA-060) still needs a login, so the past-fires layer uses the national Bushfire Historical Extents instead, whose WA records come from DBCA (see below). Earlier: **milestone 4a.** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan, with a fire-exposure indicator. Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -243,6 +243,34 @@ Muja is listed as "Operational - Asset To Be Retired".
 
 The live site is served from the `gh-pages` branch (a copy of `site/`), republished after each push to `main`.
 
+## Gold estimate (milestone 3)
+
+Gold is an **estimate** of the yearly economic output produced where people work, in Australian dollars at 2020-21 prices. The ABS publishes gross domestic product by state only, not by town or SA2, so local output has to be estimated.
+
+**Method**
+
+1. For each of the 19 ANZSIC industry divisions, national gross value added (GVA) per worker = national GVA for 2020-21 (ABS Australian System of National Accounts 2025-26, Table 5, current prices) divided by employed persons in that industry by place of work from Census 2021 (Working Population Profile, Australia).
+2. Each SA2's average output per job is its Census 2021 industry mix by place of work, weighted by those national values per worker. Jobs with industry not stated get the SA2 average.
+3. Each SA2's estimated output = its jobs x its average output per job, placed on hexes exactly as the jobs layer places jobs (milestone 1b).
+4. Cities get gold from the hex layer, shared out by where residents live, the same way as city jobs (milestone 2b).
+
+**Sources**: ABS 5204.0 Australian System of National Accounts, 2025-26, Table 5 GVA by Industry, released 23 October 2026, CC BY 4.0. ABS Census 2021 Working Population Profile (Australia and WA), CC BY 4.0. Cached extract: `data/raw/abs_gva_industry_employment.json`.
+
+**Headline figures (estimates)**: about $12.6 billion a year of estimated output on the grid. Highest SA2s: Murray (partly in the region, alumina refining) about $2.0 billion, South Bunbury - Bunbury about $1.6 billion, Collie about $1.5 billion. By city: Bunbury about $4.7 billion, Busselton about $1.3 billion, Collie about $1.2 billion. Output per job ranges from about $123,000 (Busselton) to about $311,000 (Bridgetown) and about $304,000 (Collie), because mining and utilities have much higher national output per worker than retail, health or tourism.
+
+**Caveats**
+
+- National output per worker is applied to local jobs, so local productivity differences (for example a very large or very old mine) are not captured.
+- Jobs within each SA2 are placed by where residents live, so gold within an SA2 is also estimated.
+- Current prices for 2020-21; mining value added moves a lot with commodity prices.
+- Ownership of dwellings (imputed rent) is not an industry and is left out.
+- SA2s on the edge of the region extend beyond the grid, so the grid total is a little less than the sum of those SA2s.
+
+**Sanity check against published figures.** The South West Development Commission's 2026 annual report (tabled in the WA Parliament) gives the South West region's gross regional product as $18.65 billion (REMPLAN 2025R2, https://www.parliament.wa.gov.au/publications/tabledpapers.nsf/displaypaper/4211520c9f37d770eb522fa848258e7600086242/$file/tp1520.pdf). The gold estimate on the grid is about $12.6 billion, and the 27 SA2s whose place-of-work data is used total about $16.0 billion. The two are the same order of magnitude, but they are not directly comparable: the SWDC region is 12 local government areas, while the map's box also takes in parts of Murray, Waroona, Denmark, Kojonup and Wagin; gold is industry gross value added for 2020-21 in current prices and leaves out ownership of dwellings, while GRP is for a later year and includes dwellings and taxes less subsidies on products; and the SA2 list includes SA2s that lie only partly in the box. So the comparison supports the order of magnitude only.
+
+
+Rebuild with `python3 -m swciv.gold` (runs as part of `python3 -m swciv.build`).
+
 ## Roadmap
 
 | # | Milestone | State |
@@ -250,10 +278,10 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 | 0 | Hex grid, config, elevation and places, static viewer, tests | Done |
 | 1 | Census 2021 population and dwellings on hexes (Mesh Block areal weighting), population layer in the viewer | **Done** |
 | 1b | Jobs by place of work (Working Population Profile, SA2) placed on hexes, jobs layer in the viewer | **Done (estimated within SA2)** |
-| 1c | Finer jobs: DZN place-of-work data (TableBuilder Pro) if it can be obtained; SA2 industry of employment by place of work is now cached and used for city districts | Next |
+| 1c | Finer jobs: DZN place-of-work data (TableBuilder Pro) if it can be obtained; SA2 industry of employment by place of work is now cached and used for city districts | Blocked: needs ABS TableBuilder Pro |
 | 2 | Towns as cities (ABS Urban Centres and Localities), size tiers, districts (land use and industry), cities layer and hover in the viewer | **Done** (industry specialisations estimated) |
 | 2b | City detail panel: citizens, estimated jobs, jobs-to-residents ratio, districts and top industries; works on a phone | **Done** |
-| 3 | Gold estimate, with method and caveats shown in the UI | |
+| 3 | Gold estimate, with method and caveats shown in the UI | **Done, estimated** |
 | 4a | Parks and reserves (DBCA legislated lands and waters), DBCA indicative prescribed-burn plan, fire-exposure indicator, parks line in the city panel | **Done**. DBCA fire history skipped: download needs a login |
 | 4b | Power stations and batteries, mines, quarries and processing plants, past fires by years since last fire, nearest sites and last fire in the city panel | **Done**. DBCA-060 itself still needs a login; national Bushfire Historical Extents used instead |
 | 5 | Wonders by published rules, plus lenses and advisors | |
@@ -261,4 +289,4 @@ The live site is served from the `gh-pages` branch (a copy of `site/`), republis
 
 ## Licence and attribution
 
-Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Generators: WARDA Energy Project Tracker (CC BY-NC 4.0) and Geoscience Australia (CC BY 4.0). Mines: MINEDEX, © Department of Energy, Mines, Industry Regulation and Safety (CC BY 4.0). Past fires: National Bushfire Intelligence Capability / Geoscience Australia, Bushfire Historical Extents (CC BY 4.0), WA records from DBCA. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
+Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. Gold estimate: ABS Australian System of National Accounts, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Generators: WARDA Energy Project Tracker (CC BY-NC 4.0) and Geoscience Australia (CC BY 4.0). Mines: MINEDEX, © Department of Energy, Mines, Industry Regulation and Safety (CC BY 4.0). Past fires: National Bushfire Intelligence Capability / Geoscience Australia, Bushfire Historical Extents (CC BY 4.0), WA records from DBCA. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.

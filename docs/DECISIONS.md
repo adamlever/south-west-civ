@@ -127,3 +127,12 @@
 | 2026-12-17 | Show fires from 2016 on, coloured by years since the last fire, counted to 2026 | About the last 10 years. Later fires are drawn over earlier ones. |
 | 2026-12-17 | "Last 5 years" means fires from 1 July 2021 to the latest record, 5 June 2026 | Five fire seasons. |
 | 2026-12-17 | City panel: last recorded fire within 5 km of the city boundary | "Near" taken as 5 km. |
+
+## Gold estimate (milestone 3), 2026-12-17
+
+- Method: national GVA per worker by ANZSIC division (ABS national accounts 2020-21) x SA2 Census 2021 industry mix by place of work, applied to SA2 jobs and placed on hexes as the jobs layer. Cities get gold by the same resident-weighted sharing as city jobs.
+- Data and licences: ABS 5204.0 Australian System of National Accounts 2025-26, Table 5 GVA by Industry (released 23 October 2026), CC BY 4.0. ABS Census 2021 Working Population Profile, Australia and WA, CC BY 4.0. Both public downloads, no login.
+- Why 2020-21: it matches the Census 2021 worker counts, so output per worker is for the same year as the employment data.
+- Labelled "estimated" in the Gold colour mode legend, hex hover and city panel.
+- Ownership of dwellings is excluded because it is not produced by workers at a place of work.
+- The map stays non-commercial because DBCA and WARDA data are CC BY-NC 4.0.

@@ -1,0 +1,88 @@
+{
+ "gva_source": "ABS 5204.0 Australian System of National Accounts, 2025-26, Table 5 Gross Value Added (GVA) by Industry, current prices, $ million, year ended June 2021 (2020-21). Released 23 October 2026. https://www.abs.gov.au/statistics/economy/national-accounts/australian-system-national-accounts/2025-26/5204005_GVA_by_Industry.xlsx",
+ "employment_source": "ABS Census 2021 Working Population Profile DataPack, tables W09A and W09B, employed persons by industry of employment (ANZSIC division) and place of work, Australia. https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_WPP_AUS_for_AUS_short-header.zip",
+ "licence": "CC BY 4.0",
+ "fetched": "2026-12-17",
+ "industries": {
+  "Agriculture, forestry and fishing (A)": {
+   "gva_aud_million_2020_21": 47980,
+   "employed_census_2021_australia": 282227
+  },
+  "Mining (B)": {
+   "gva_aud_million_2020_21": 222251,
+   "employed_census_2021_australia": 214759
+  },
+  "Manufacturing (C)": {
+   "gva_aud_million_2020_21": 113307,
+   "employed_census_2021_australia": 714759
+  },
+  "Electricity, gas, water and waste services (D)": {
+   "gva_aud_million_2020_21": 50191,
+   "employed_census_2021_australia": 134368
+  },
+  "Construction (E)": {
+   "gva_aud_million_2020_21": 145398,
+   "employed_census_2021_australia": 1067645
+  },
+  "Wholesale trade (F)": {
+   "gva_aud_million_2020_21": 81310,
+   "employed_census_2021_australia": 311863
+  },
+  "Retail trade (G)": {
+   "gva_aud_million_2020_21": 90507,
+   "employed_census_2021_australia": 1099617
+  },
+  "Accommodation and food services (H)": {
+   "gva_aud_million_2020_21": 42473,
+   "employed_census_2021_australia": 783737
+  },
+  "Transport, postal and warehousing (I)": {
+   "gva_aud_million_2020_21": 85698,
+   "employed_census_2021_australia": 546364
+  },
+  "Information media and telecommunications (J)": {
+   "gva_aud_million_2020_21": 46333,
+   "employed_census_2021_australia": 166872
+  },
+  "Financial and insurance services (K)": {
+   "gva_aud_million_2020_21": 151328,
+   "employed_census_2021_australia": 445121
+  },
+  "Rental, hiring and real estate services (L)": {
+   "gva_aud_million_2020_21": 57513,
+   "employed_census_2021_australia": 187621
+  },
+  "Professional, scientific and technical services (M)": {
+   "gva_aud_million_2020_21": 147235,
+   "employed_census_2021_australia": 945094
+  },
+  "Administrative and support services (N)": {
+   "gva_aud_million_2020_21": 66323,
+   "employed_census_2021_australia": 388432
+  },
+  "Public administration and safety (O)": {
+   "gva_aud_million_2020_21": 111823,
+   "employed_census_2021_australia": 797031
+  },
+  "Education and training (P)": {
+   "gva_aud_million_2020_21": 100327,
+   "employed_census_2021_australia": 1061320
+  },
+  "Health care and social assistance (Q)": {
+   "gva_aud_million_2020_21": 171070,
+   "employed_census_2021_australia": 1751717
+  },
+  "Arts and recreation services (R)": {
+   "gva_aud_million_2020_21": 14058,
+   "employed_census_2021_australia": 188479
+  },
+  "Other services (S)": {
+   "gva_aud_million_2020_21": 32051,
+   "employed_census_2021_australia": 435459
+  }
+ },
+ "other_gva": {
+  "Ownership of dwellings": 185802,
+  "All industries": 1962978
+ }
+}
