@@ -175,6 +175,9 @@ def main() -> None:
         parks_main()
         from .firehistory import main as fire_main
         fire_main()
+        # Wonders by published rules and State Register heritage places (milestone 5).
+        from .wonders import main as wonders_main
+        wonders_main()
     # Generators and mines (standard library). Adds nearest sites to the cities.
     from .energy_mines import main as energy_main
     energy_main()

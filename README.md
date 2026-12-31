@@ -2,7 +2,7 @@
 
 An Australian take on [Andrej Karpathy's US Civ map](https://karpathy.ai/usaciv/): real public data translated into Civilization terms on a hex grid. This one starts in **South West WA** (Capes, Busselton, Augusta-Margaret River, Bunbury and the wider south-west corner), with room to scale to WA, then Australia.
 
-> **Status: milestone 3 (gold estimate).** Each hex and city now has an **estimated** yearly output ("gold"), shown as a Gold colour mode, in hex hover and in the city panel, with the method and caveats in the legend and below. Earlier: **milestone 4b (power, mines and past fires).** Operating power stations and batteries, operating mines, quarries and processing plants, and past fires coloured by years since the last fire are now map layers. DBCA's own Fire History download (DBCA-060) still needs a login, so the past-fires layer uses the national Bushfire Historical Extents instead, whose WA records come from DBCA (see below). Earlier: **milestone 4a.** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan, with a fire-exposure indicator. Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Nothing in the repo is simulated or made up.
+> **Status: milestone 5 (wonders, lenses and advisors).** Wonders are chosen only by published rules, and lenses (terrain, economy, fire risk, tourism and culture) switch the map and show an advisor note. Earlier: **milestone 3 (gold estimate).** Each hex and city now has an **estimated** yearly output ("gold"), shown as a Gold colour mode, in hex hover and in the city panel, with the method and caveats in the legend and below. Earlier: **milestone 4b (power, mines and past fires).** Operating power stations and batteries, operating mines, quarries and processing plants, and past fires coloured by years since the last fire are now map layers. DBCA's own Fire History download (DBCA-060) still needs a login, so the past-fires layer uses the national Bushfire Historical Extents instead, whose WA records come from DBCA (see below). Earlier: **milestone 4a.** DBCA parks, reserves and state forest, and DBCA's indicative prescribed-burn plan, with a fire-exposure indicator. Earlier: **milestone 2b.** A working hex grid with real elevation, real place names, **ABS Census 2021 population and dwellings**, and **jobs by place of work** on every hex, in a static viewer (Terrain, Elevation, Population and Jobs colour modes, with hover values). The jobs per hex are an **estimate** of where each SA2's jobs sit (see below). **Towns are now cities**: ABS Urban Centres and Localities with size tiers and districts, shown with a cities layer toggle. Clicking a city opens a detail panel. Nothing in the repo is simulated or made up.
 
 ## Vision
 
@@ -21,7 +21,7 @@ Every hex tells a true story about the place it covers. Gold is the local econom
 | Districts | Land-use districts from ABS Mesh Block categories (Commercial, Industrial, Education, Health, Parkland), plus top industry specialisations from SA2 industry of employment by place of work (estimated) | **Done** (industry part estimated) |
 | Gold | Estimated local output from jobs x industry value-added. ABS publishes GDP by state only, so this is an estimate and will be labelled as one | Planned |
 | Production / power | Operating generators and batteries (WARDA Energy Project Tracker, capacity gaps filled from Geoscience Australia); operating mines, quarries and processing plants (MINEDEX) | **Done** |
-| Culture / wonders | Parks (DBCA legislated lands and waters, done as a layer; CAPAD), tourism visitors, heritage sites, chosen by published rules | Planned |
+| Culture / wonders | World Heritage, National Heritage, large national parks (DBCA) and large State Register heritage places, chosen by published rules | **Done** (no World or National Heritage place in the South West region) |
 | Hazards | DBCA legislated lands and waters (parks and forest), DBCA indicative burn options program, past fires from the national Bushfire Historical Extents (WA records from DBCA); BoM climate | **Done** (parks, planned burns, fire-exposure indicator, past fires) |
 
 ## Data sources
@@ -271,6 +271,40 @@ Gold is an **estimate** of the yearly economic output produced where people work
 
 Rebuild with `python3 -m swciv.gold` (runs as part of `python3 -m swciv.build`).
 
+## Wonders, lenses and advisors (milestone 5)
+
+**Wonders** are chosen only by these published rules. Each wonder on the map shows its rule and source when tapped.
+
+| Rule | Wonder | Source | Licence |
+|---|---|---|---|
+| W1 | Every declared World Heritage property (not a buffer zone) that intersects the region | DCCEEW, Australia, World Heritage Areas (dataset updated 30 June 2026) | CC BY 4.0 |
+| W2 | Every place on the National Heritage List with status "Listed place" that intersects the region | DCCEEW, National Heritage List Spatial Database (public) (dataset updated 20 November 2026) | CC BY 4.0 |
+| W3 | Every national park with at least 200 km² inside the region | DBCA Legislated Lands and Waters (DBCA-011) | CC BY-NC 4.0 |
+| W4 | Every place on the WA State Register of Heritage Places (not its child records) whose mapped area is at least 50 hectares | Heritage Council WA - State Register (DPLH-006), SLIP public service | CC BY 3.0 AU |
+
+The 200 km² and 50 ha thresholds are our own cut-offs, chosen so that wonders stay few; they are stated here and in each wonder's tooltip. All datasets were public downloads or public services with no login, fetched 31 December 2026. The State Register download itself needs a SLIP login, so the public map service was used instead.
+
+**Wonders in the South West (13)**
+
+- W1 World Heritage: none in the region. The nearest WA properties are Fremantle Prison, Shark Bay, the Ningaloo Coast, Purnululu and Murujuga.
+- W2 National Heritage: none in the region.
+- W3 National parks of 200 km² or more (7): D'Entrecasteaux (1,206 km²), Shannon (530), Mount Frankland South (294), Wellington (246), Leeuwin-Naturaliste (217), Kingston (212), Blackwood River (205).
+- W4 State Register places of 50 ha or more (6): Pemberton-Northcliffe Railway & Railway Station (217 ha), Inlet Park and Chapman's Mill (82 ha), Ellensbrook (80 ha), Donnelly River Mill & Townsite Precinct (74 ha), Wellington Dam (64 ha), St Erney's Homestead (63 ha).
+
+**Heritage places**: all 137 State Register places in the region are shown as a separate layer, with name, place number, location and a link to the Heritage Council record.
+
+**Lenses** are buttons above the colour modes:
+- Terrain: terrain colours.
+- Economy: Gold colour mode (estimated output).
+- Fire risk: fire-exposure indicator, with past fires shown.
+- Tourism and culture: parks and reserves, wonders and State Register heritage places.
+
+**Advisors** are a short note under the lens buttons that sums up what the current lens shows, using only figures already in the map data. For example, the fire advisor says how many land hexes have at least half their area within 2 km of a park or forest edge, and repeats that this is an indicator, not a BAL rating.
+
+**Caveats**: visitor numbers are not included, because no public visitor dataset by place was used. Park areas are measured inside the region, so a park that continues past the edge counts only its part inside.
+
+Rebuild with `python3 -m swciv.wonders` (runs as part of `python3 -m swciv.build` when shapely is installed).
+
 ## Roadmap
 
 | # | Milestone | State |
@@ -284,9 +318,9 @@ Rebuild with `python3 -m swciv.gold` (runs as part of `python3 -m swciv.build`).
 | 3 | Gold estimate, with method and caveats shown in the UI | **Done, estimated** |
 | 4a | Parks and reserves (DBCA legislated lands and waters), DBCA indicative prescribed-burn plan, fire-exposure indicator, parks line in the city panel | **Done**. DBCA fire history skipped: download needs a login |
 | 4b | Power stations and batteries, mines, quarries and processing plants, past fires by years since last fire, nearest sites and last fire in the city panel | **Done**. DBCA-060 itself still needs a login; national Bushfire Historical Extents used instead |
-| 5 | Wonders by published rules, plus lenses and advisors | |
+| 5 | Wonders by published rules, plus lenses and advisors | **Done** |
 | 6 | Scale to all of WA (coarser hexes at low zoom), then Australia | |
 
 ## Licence and attribution
 
-Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. Gold estimate: ABS Australian System of National Accounts, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Generators: WARDA Energy Project Tracker (CC BY-NC 4.0) and Geoscience Australia (CC BY 4.0). Mines: MINEDEX, © Department of Energy, Mines, Industry Regulation and Safety (CC BY 4.0). Past fires: National Bushfire Intelligence Capability / Geoscience Australia, Bushfire Historical Extents (CC BY 4.0), WA records from DBCA. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.
+Code: MIT (see `LICENSE`). Data keeps its own licences: elevation from Copernicus DEM via Open-Meteo (CC BY 4.0), places © OpenStreetMap contributors (ODbL). Base map tiles © OpenStreetMap contributors. Population, dwellings and jobs: © Commonwealth of Australia (Australian Bureau of Statistics), Census 2021 Mesh Block counts, Working Population Profile and ASGS Edition 3, CC BY 4.0. Gold estimate: ABS Australian System of National Accounts, CC BY 4.0. ABS data used with permission from the Australian Bureau of Statistics. Parks and burn layers: © Department of Biodiversity, Conservation and Attractions, DBCA-011, DBCA-009 and DBCA-007, CC BY-NC 4.0. Generators: WARDA Energy Project Tracker (CC BY-NC 4.0) and Geoscience Australia (CC BY 4.0). Mines: MINEDEX, © Department of Energy, Mines, Industry Regulation and Safety (CC BY 4.0). Wonders and heritage: DCCEEW World Heritage Areas and National Heritage List (CC BY 4.0), Heritage Council WA State Register DPLH-006 (CC BY 3.0 AU). Past fires: National Bushfire Intelligence Capability / Geoscience Australia, Bushfire Historical Extents (CC BY 4.0), WA records from DBCA. Future Geoscience Australia and WA government data will carry their own CC BY terms and be credited here. Not affiliated with Karpathy or the Civilization franchise.

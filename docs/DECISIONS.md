@@ -136,3 +136,12 @@
 - Labelled "estimated" in the Gold colour mode legend, hex hover and city panel.
 - Ownership of dwellings is excluded because it is not produced by workers at a place of work.
 - The map stays non-commercial because DBCA and WARDA data are CC BY-NC 4.0.
+
+## Wonders, lenses and advisors (milestone 5), 2026-12-31
+
+- Wonder rules are listed in the README and stored in `site/data/wonders.geojson` metadata. W1 World Heritage declared properties; W2 National Heritage "Listed place"; W3 national parks with at least 200 km2 in the region; W4 State Register places of at least 50 ha. The thresholds are our own cut-offs and are stated.
+- Data and licences: DCCEEW Australia, World Heritage Areas, public ArcGIS service, CC BY 4.0, dataset updated 30 June 2026. DCCEEW National Heritage List Spatial Database (public), public ArcGIS service, CC BY 4.0, dataset updated 20 November 2026. Heritage Council WA - State Register (DPLH-006), SLIP public map service, CC BY 3.0 AU (the SLIP bulk download needs a login, so it was not used). DBCA-011 national parks, CC BY-NC 4.0.
+- Result: 13 wonders (7 national parks, 6 State Register places). No World Heritage or National Heritage place intersects the South West region.
+- One State Register record, "Red Post Boxes Group", has parts in Kalgoorlie, Busselton and Bassendean. Only its part inside the region is used, so its marker is in the region.
+- Visitor numbers were not added: no public, no-login visitor dataset by place was used.
+- The map stays non-commercial because DBCA and WARDA data are CC BY-NC 4.0.
