@@ -42,3 +42,9 @@ body { font: 14px/1.4 system-ui, sans-serif; }
 .swatch.sym-square { border-radius: 0; }
 .swatch.sym-diamond { transform: rotate(45deg); border-radius: 0; }
 .swatch.sym-triangle { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+#lenses { margin: 6px 0; }
+#lenses button { font-size: 12px; margin: 2px 2px 2px 0; padding: 3px 6px; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
+#lenses button.active { background: #37474f; color: #fff; }
+#advisor { font-size: 12px; background: #f4f7f9; border-left: 3px solid #607d8b; padding: 4px 6px; margin: 4px 0 6px; }
+.wonder-icon { background: none; border: none; font-size: 22px; line-height: 22px; text-align: center; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.wonder-star { font-size: 14px; margin-right: 4px; }

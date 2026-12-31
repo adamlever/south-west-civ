@@ -447,3 +447,144 @@ fetch('data/mines.geojson').then((r) => r.json()).then((fc) => {
   if (document.getElementById('mines').checked) mineLayer.addTo(map);
   overlayLegend();
 });
+
+// Wonders and heritage places (milestone 5). Wonders are chosen only by the published rules in wonders.geojson metadata.
+map.createPane('wonderPane').style.zIndex = 640;
+const WONDER_STYLE = {
+  W1: { color: '#4a148c', label: 'World Heritage' },
+  W2: { color: '#1565c0', label: 'National Heritage' },
+  W3: { color: '#2e7d32', label: 'National park, 200 km² or more' },
+  W4: { color: '#ad1457', label: 'State Register place, 50 ha or more' },
+};
+let wondersLayer, heritageLayer, wonderOutlines, wondersData;
+const wonderArea = (p) => (p.area_km2_in_region >= 10 ? `${fmt(p.area_km2_in_region)} km²` : `${fmt(p.area_km2_in_region * 100)} ha`) + ' in the region';
+function loadWonders() {
+  if (wondersData) return Promise.resolve(wondersData);
+  return fetch('data/wonders.geojson').then((r) => r.json()).then((fc) => {
+    wondersData = fc;
+    wonderOutlines = L.geoJSON({ type: 'FeatureCollection', features: fc.features.filter((f) => f.properties.feature === 'outline') }, {
+      pane: 'wonderPane', interactive: false,
+      style: (f) => ({ color: WONDER_STYLE[f.properties.rule].color, weight: 2.5, fillOpacity: 0.08, dashArray: '4 3' }),
+    });
+    wondersLayer = L.layerGroup(fc.features.filter((f) => f.properties.feature !== 'outline').map((f) => {
+      const p = f.properties;
+      const m = L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
+        pane: 'wonderPane',
+        icon: L.divIcon({ className: 'wonder-icon', html: `<span style="color:${WONDER_STYLE[p.rule].color}">&#9733;</span>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
+      });
+      m.bindTooltip(`<b>${p.name}</b><br>Wonder: ${WONDER_STYLE[p.rule].label}<br>${wonderArea(p)}` +
+        `<br><span class="note">Rule ${p.rule}: ${p.rule_text}</span><br><span class="note">Source: ${p.source} (${p.licence})</span>` +
+        (p.more_info ? `<br><a href="${p.more_info}" target="_blank" rel="noopener">Heritage Council record</a>` : ''));
+      m.on('click', function () { this.openTooltip(); });
+      return m;
+    }));
+    heritageLayer = L.layerGroup(fc.heritage.map((f) => {
+      const p = f.properties;
+      const m = L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
+        pane: 'wonderPane', radius: 4, color: '#880e4f', weight: 1, fillColor: '#f48fb1', fillOpacity: 0.9,
+      });
+      m.bindTooltip(`<b>${p.name}</b><br>State Register of Heritage Places, no. ${p.place_no}` +
+        (p.location ? `<br>${p.location}` : '') + (p.lga ? ` (${p.lga})` : '') +
+        `<br><span class="note">Heritage Council WA, DPLH-006 (CC BY 3.0 AU)</span>`);
+      m.on('click', function () { this.openTooltip(); });
+      return m;
+    }));
+    return fc;
+  });
+}
+function setOverlay(id, on) {
+  const el = document.getElementById(id);
+  if (el && el.checked !== on) { el.checked = on; el.dispatchEvent(new Event('change')); }
+}
+document.getElementById('wonders').addEventListener('change', (e) => {
+  if (e.target.checked) loadWonders().then(() => { wondersLayer.addTo(map); wonderOutlines.addTo(map); overlayLegend(); });
+  else if (wondersLayer) { map.removeLayer(wondersLayer); map.removeLayer(wonderOutlines); overlayLegend(); }
+});
+document.getElementById('heritage').addEventListener('change', (e) => {
+  if (e.target.checked) loadWonders().then(() => { heritageLayer.addTo(map); overlayLegend(); });
+  else if (heritageLayer) { map.removeLayer(heritageLayer); overlayLegend(); }
+});
+const overlayLegendWonders = overlayLegend;
+overlayLegend = function () {
+  overlayLegendWonders();
+  let html = '';
+  const on = (id) => document.getElementById(id).checked;
+  if (on('wonders') && wondersData) {
+    html += '<div><b>Wonders</b></div>' + Object.entries(WONDER_STYLE)
+      .map(([k, s]) => `<div><span class="wonder-star" style="color:${s.color}">&#9733;</span> ${k}: ${s.label}</div>`).join('') +
+      '<div class="note">Chosen only by published rules. Tap a star for the rule and source.</div>';
+  }
+  if (on('heritage') && wondersData) {
+    html += `<div><span class="swatch" style="background:#f48fb1;border-radius:50%"></span>State Register heritage place (${wondersData.heritage.length})</div>`;
+  }
+  if (html) document.getElementById('overlay-legend').innerHTML += html;
+};
+
+// Lenses and advisors (milestone 5). Each lens sets a colour mode and overlays; the advisor explains what the data shows.
+const LENSES = {
+  terrain: { mode: 'terrain', on: [], off: [] },
+  economy: { mode: 'gold', on: ['cities'], off: [] },
+  fire: { mode: 'edge', on: ['firehist'], off: [] },
+  tourism: { mode: 'terrain', on: ['parks', 'wonders', 'heritage'], off: [] },
+};
+let currentLens = 'terrain';
+const topHexes = (key, n) => gridLayer ? gridLayer.getLayers().map((l) => l.feature.properties)
+  .filter((p) => p[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, n) : [];
+const hexName = (p) => (p.place ? p.place : `hex ${p.id}`);
+function advisorText() {
+  if (!gridLayer) return '';
+  const hexes = gridLayer.getLayers().map((l) => l.feature.properties);
+  if (currentLens === 'terrain') {
+    const land = hexes.filter((p) => p.terrain !== 'sea');
+    const counts = {};
+    land.forEach((p) => { counts[p.terrain] = (counts[p.terrain] || 0) + 1; });
+    const hi = land.reduce((a, p) => (p.elev_m > a.elev_m ? p : a), land[0]);
+    return `<b>Terrain advisor.</b> Of ${fmt(land.length)} hexes with land, ` +
+      Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${fmt(v)} are ${k}`).join(', ') +
+      `. The highest mean elevation is ${fmt(hi.elev_m)} m at ${hexName(hi)}. Terrain classes are a simple rule on elevation.`;
+  }
+  if (currentLens === 'economy') {
+    const gold = hexes.reduce((s, p) => s + (p.gold_musd || 0), 0);
+    const top = topHexes('gold_musd', 3);
+    return `<b>Economy advisor.</b> Estimated output on the grid is ${goldText(gold)} a year (2020-21 prices). ` +
+      `The hexes with the most estimated output: ${top.map((p) => `${hexName(p)} (${goldText(p.gold_musd)})`).join(', ')}. ` +
+      'Gold is an estimate: jobs by industry times national output per worker, not a measured local figure.';
+  }
+  if (currentLens === 'fire') {
+    const land = hexes.filter((p) => p.terrain !== 'sea' && p.edge_share !== null && p.edge_share !== undefined);
+    const high = land.filter((p) => p.edge_share >= 0.5).length;
+    const fm = typeof fireMeta !== 'undefined' && fireMeta ? fireMeta : null;
+    return `<b>Fire advisor.</b> ${fmt(high)} of ${fmt(land.length)} land hexes have at least half their area within 2 km of a park, reserve or state forest edge. ` +
+      (fm && fm['area_km2_burnt_since_2021-07-01'] !== undefined ? `About ${fmt(fm['area_km2_burnt_since_2021-07-01'])} km² burnt between 1 July 2021 and the latest record. ` : '') +
+      'The edge measure is an indicator only, not a BAL rating. Check official warnings before relying on it.';
+  }
+  if (currentLens === 'tourism') {
+    if (!wondersData) return '<b>Tourism and culture advisor.</b> Loading wonders and heritage places...';
+    const m = wondersData.metadata;
+    const by = Object.entries(m.by_rule).map(([k, v]) => `${v} by rule ${k}`).join(', ');
+    return `<b>Tourism and culture advisor.</b> ${m.wonders} wonders (${by}) and ${fmt(m.heritage_places)} places on the State Register of Heritage Places. ` +
+      (m.by_rule.W1 || m.by_rule.W2 ? '' : 'No World Heritage or National Heritage place lies in this region, so rules W1 and W2 give no wonders here. ') +
+      'Visitor numbers are not included: no public, no-login visitor dataset by place was used.';
+  }
+  return '';
+}
+function updateAdvisor() { document.getElementById('advisor').innerHTML = advisorText(); }
+document.querySelectorAll('#lenses button').forEach((btn) => btn.addEventListener('click', () => {
+  currentLens = btn.dataset.lens;
+  const lens = LENSES[currentLens];
+  const radio = document.querySelector(`input[name=layer][value=${lens.mode}]`);
+  if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
+  ['parks', 'burns', 'firehist', 'generators', 'mines', 'wonders', 'heritage'].forEach((id) => setOverlay(id, lens.on.includes(id)));
+  lens.on.forEach((id) => setOverlay(id, true));
+  document.querySelectorAll('#lenses button').forEach((b) => b.classList.toggle('active', b === btn));
+  if (currentLens === 'tourism') loadWonders().then(updateAdvisor);
+  updateAdvisor();
+}));
+document.querySelectorAll('input[name=layer]').forEach((el) => el.addEventListener('change', () => {
+  const match = Object.entries(LENSES).find(([, l]) => l.mode === el.value && l.mode !== 'terrain');
+  if (match) currentLens = match[0];
+  else if (el.value === 'terrain' && currentLens !== 'tourism') currentLens = 'terrain';
+  else if (el.value !== 'terrain') currentLens = '';
+  updateAdvisor();
+}));
+setTimeout(updateAdvisor, 4000);

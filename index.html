@@ -16,7 +16,14 @@
   </aside>
   <aside id="panel">
     <h1>South West Civ</h1>
-    <p class="sub">Milestone 3: real elevation, place names, ABS Census 2021 population and jobs, towns as cities with details, DBCA parks and reserves, DBCA's indicative prescribed-burn plan, past fires, power stations and mines. Click a city for its details. Gold is an estimate of yearly output.</p>
+    <p class="sub">Milestone 5: real elevation, place names, ABS Census 2021 population and jobs, towns as cities with details, DBCA parks and reserves, DBCA's indicative prescribed-burn plan, past fires, power stations and mines. Click a city for its details. Gold is an estimate of yearly output.</p>
+    <div id="lenses"><b>Lenses</b>
+      <button type="button" data-lens="terrain">Terrain</button>
+      <button type="button" data-lens="economy">Economy</button>
+      <button type="button" data-lens="fire">Fire risk</button>
+      <button type="button" data-lens="tourism">Tourism and culture</button>
+    </div>
+    <div id="advisor" aria-live="polite"></div>
     <label><input type="radio" name="layer" value="terrain" checked> Terrain</label>
     <label><input type="radio" name="layer" value="elevation"> Elevation</label>
     <label><input type="radio" name="layer" value="population"> Population (Census 2021)</label>
@@ -31,6 +38,8 @@
     <label><input type="checkbox" id="firehist"> Past fires, by years since last fire</label>
     <label><input type="checkbox" id="generators"> Power stations and batteries</label>
     <label><input type="checkbox" id="mines"> Mines, quarries and processing plants</label>
+    <label><input type="checkbox" id="wonders"> Wonders (published rules)</label>
+    <label><input type="checkbox" id="heritage"> State Register heritage places</label>
     <div id="overlay-legend"></div>
     <p class="attr" id="meta"></p>
   </aside>
