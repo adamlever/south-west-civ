@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Resumable WA elevation fetch chunks (rebuilt from wa_elevation.json.gz)
+data/raw/wa_elevation_chunks/

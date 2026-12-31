@@ -145,3 +145,12 @@
 - One State Register record, "Red Post Boxes Group", has parts in Kalgoorlie, Busselton and Bassendean. Only its part inside the region is used, so its marker is in the region.
 - Visitor numbers were not added: no public, no-login visitor dataset by place was used.
 - The map stays non-commercial because DBCA and WARDA data are CC BY-NC 4.0.
+
+## Western Australia overview (milestone 6, first slice), 2026-12-31
+
+- Chose 25 km spacing: 7,515 hexes, 52,605 elevation samples. The original fetch kept results in memory only and was slowed by Open-Meteo rate limits (HTTP 429 and an hourly limit), but it finished, so the 25 km grid was kept rather than coarsened. The finished samples were also saved as per-batch chunk files for reuse; they are not committed.
+- `swciv/wa_fetch_resume.py` saves each batch to disk and waits when the hourly limit is hit.
+- Data and licence: Open-Meteo Elevation API (Copernicus DEM GLO-90), CC BY 4.0, fetched 31 December 2026. No login.
+- Landgate coastline (LGATE-070) was not used: its terms are "Other (Non-Commercial)" personal-use terms, and land share is already estimated from elevation as on the South West grid.
+- Population and other Census layers are not on the WA grid: the ABS website and geo.abs.gov.au returned 503 on 31 December 2026, with the ABS saying services return from 4 January 2027.
+- The map stays non-commercial because DBCA and WARDA data are CC BY-NC 4.0.
